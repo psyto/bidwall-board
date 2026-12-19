@@ -1,0 +1,46 @@
+name: rebuild
+# Every day: copy the recorder's new rows (read-only role through OIDC, no stored keys),
+# rebuild site/board.json and data/widths.json, commit them, then deploy the page.
+on:
+  schedule:
+    - cron: "17 0 * * *" # 00:17 UTC
+  workflow_dispatch:
+concurrency: { group: rebuild, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm test
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-1
+      - run: npm run sync
+        env: { BIDWALL_BUCKET: "${{ vars.BIDWALL_BUCKET }}" }
+      - run: npm run build
+      - id: commit
+        run: |
+          if git diff --quiet -- site data; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/board.json data/widths.json
+          git commit -q -m "Daily rebuild: $(node -e 'const b=require("./site/board.json");console.log(b.minutes+" minutes to "+b.to.slice(0,16)+" UTC")')"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

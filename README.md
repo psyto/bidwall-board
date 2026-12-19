@@ -45,10 +45,14 @@ started.
 ```
 git clone --recurse-submodules https://github.com/psyto/bidwall-board && cd bidwall-board
 npm test                          # Node 24
-BIDWALL_BUCKET=... npm run sync   # the recorder's rows (private bucket) into .rows/
-npm run build                     # site/board.json and data/widths.json
+BIDWALL_BUCKET=... npm run sync   # the recorder's new rows (private bucket) into .rows/
+npm run build                     # site/board.json and data/widths.json (adds to what is there)
 npm run serve                     # http://localhost:8787
 ```
+
+Every day at 00:17 UTC, `.github/workflows/rebuild.yml` does the same on GitHub Actions and
+deploys the page. It reads the bucket through a role that trusts only this repository's `main`
+branch via GitHub's OIDC and can only list and read `rows/`; no AWS keys are stored here.
 
 `data/widths.json` holds every minute's widths (book within 2% and 5%, DEX within 2%), so the
 board can be rebuilt from it without the bucket.

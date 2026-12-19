@@ -1,9 +1,10 @@
 // Builds site/board.json and data/widths.json.
 //   node build/run.ts ROWS_DIR
 // ROWS_DIR: the recorder's rows (any depth of folders of *.json), e.g. from `npm run sync`.
+// Minutes already in data/widths.json are kept, so ROWS_DIR need only hold the new days.
 // Fetches Morpho's public API and Hyperliquid's public candles.
 
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { widthsFromRow, TOKENS, type Minute } from "./widths.ts";
 import { buildRow, toBars, type MorphoMarket, type Candle } from "./board.ts";
@@ -44,12 +45,17 @@ const dir = process.argv[2];
 if (!dir) throw new Error("usage: node build/run.ts ROWS_DIR");
 
 const byMinute = new Map<string, Minute>();
+if (existsSync("data/widths.json")) {
+  for (const m of JSON.parse(readFileSync("data/widths.json", "utf8")) as Minute[]) byMinute.set(m.at.slice(0, 16), m);
+}
+const before = byMinute.size;
 for (const f of files(dir)) {
   const row = JSON.parse(readFileSync(f, "utf8"));
   const m = widthsFromRow(row);
   const key = m.at.slice(0, 16); // one per minute; a duplicate run of the same minute is dropped
   if (!byMinute.has(key)) byMinute.set(key, m);
 }
+console.log(`${before} minutes kept, ${byMinute.size - before} new`);
 const minutes = [...byMinute.values()].sort((a, b) => a.at.localeCompare(b.at));
 
 const markets = await morpho();

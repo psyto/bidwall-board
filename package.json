@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
-    "sync": "aws s3 sync s3://$BIDWALL_BUCKET/rows .rows --exclude '*' --include '*.json' --quiet",
+    "sync": "sh build/sync.sh",
     "build": "node build/run.ts .rows",
     "test": "node --test test/*.test.ts",
     "serve": "python3 -m http.server -d site 8787"
