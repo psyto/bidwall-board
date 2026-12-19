@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bidwall board: what HyperEVM collateral can be sold for, against what lenders allow</title>
+<meta name="description" content="For WHYPE, UBTC and UETH: the loan-to-value that HyperCore's spot book and HyperEVM's DEXes support, minute by minute, next to the LLTVs of Morpho markets on HyperEVM.">
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --rule: #e3e3e0;
+  --grid: #ececea;
+  --series-1: #257de0;
+  --below: #b3261e;
+  --above: #1d6b2f;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --rule: #2c2c2c;
+    --grid: #262626;
+    --series-1: #338ced;
+    --below: #f08a80;
+    --above: #7fd08f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary); font: 15px/1.55 var(--sans); }
+main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 64px; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 40px 0 10px; }
+p, li { color: var(--text-primary); }
+.lede { color: var(--text-secondary); margin: 0 0 24px; max-width: 70ch; }
+.meta { font: 12px/1.5 var(--mono); color: var(--text-secondary); margin-bottom: 20px; }
+.card { background: var(--surface-1); border: 1px solid var(--rule); border-radius: 10px; padding: 4px 0; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th:first-child, td:first-child { text-align: left; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; font-weight: 600; color: var(--text-secondary); vertical-align: bottom; white-space: normal; }
+td.tok { font-weight: 650; }
+td .sub { display: block; font-size: 12px; color: var(--text-secondary); max-width: 24ch; margin-left: auto; }
+td:first-child .sub { margin-left: 0; }
+td { font-size: 16px; }
+.gap-below { color: var(--below); font-weight: 650; }
+.gap-above { color: var(--above); font-weight: 650; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.chart { background: var(--surface-1); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 14px 8px; position: relative; }
+.chart h3 { font-size: 14px; margin: 0 0 2px; }
+.chart .sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart svg text { font: 11px var(--sans); fill: var(--text-secondary); }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; font: 12px/1.4 var(--mono); color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; white-space: nowrap; }
+ul { padding-left: 20px; max-width: 76ch; }
+li { margin: 4px 0; }
+code { font: 13px var(--mono); }
+a { color: var(--series-1); }
+footer { margin-top: 48px; font-size: 13px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+<h1>What HyperEVM collateral can be sold for, against what lenders allow</h1>
+<p class="lede">A lender's loan-to-value should depend on how much of the collateral can actually be sold, not only on how much its price moves.
+This board measures the exit every minute (HyperCore's spot book and HyperEVM's DEXes), turns its thinnest minute into a loan-to-value with
+<a href="https://github.com/psyto/sellable">Sellable</a>'s lending model, and sets it next to the LLTVs of
+<a href="https://app.morpho.org/hyperevm">Morpho</a> markets on HyperEVM that lend dollars against the same collateral.</p>
+<div class="meta" id="meta">Loading…</div>
+
+<div class="card"><table id="board">
+<thead><tr>
+<th>Collateral</th>
+<th>Posted in Morpho<br>(dollar loans)</th>
+<th>Morpho LLTV<br>(largest market)</th>
+<th>Exit at the thinnest minute<br>(book + DEX, ≤ 2% each)</th>
+<th>LTV the exit supports<br>refills once a day</th>
+<th>… refills every hour</th>
+<th>Gap at once a day<br>(vs largest market)</th>
+</tr></thead>
+<tbody></tbody>
+</table></div>
+
+<h2>Exit width, minute by minute</h2>
+<div class="charts" id="charts"></div>
+
+<h2>How the numbers are made</h2>
+<ul>
+<li><b>Exit.</b> Each minute: the USD of bids within 2% of mid on the HyperCore spot book (a lower bound, read conservatively), plus the largest sale on a doubling ladder ($250K, $500K, $1M…) that KyberSwap quotes into USDC on HyperEVM at no more than 2% below a $100 sale. Each venue loses at most 2%, so the sum stays inside the model's 5% loss budget. The ladder's steps make the DEX part a lower bound too.</li>
+<li><b>Cap.</b> All collateral posted in Morpho's HyperEVM markets that lend dollars against that token, treated as one position sold through one exit.</li>
+<li><b>LTV.</b> Sellable's <code>lendingLtv</code> (tag <span id="sv">v0.1.0</span>): days to sell = cap ÷ (exit × refills a day); the smaller of exp(−2·σ·√days) and 1 − the 1-in-100 drawdown over that many days, minus the 5% loss. σ from the last 7 days of 5-minute candles, drawdowns from the last year of daily candles, both from Hyperliquid's spot pair.</li>
+<li><b>Refills.</b> How fast the bids come back after a large sale has not been measured yet; the recorder behind this board exists to measure it. Once a day is Sellable's assumption for pools; once an hour is shown to bracket it.</li>
+</ul>
+
+<h2>What this does not say</h2>
+<ul>
+<li>Morpho's LLTV is a liquidation threshold with its own incentive; the number here is a borrow limit. They point the same way, but are not one-for-one.</li>
+<li>Book widths are snapshots and DEX widths are quotes, not fills. Neither counts hedging on the perp book, which would widen the exit.</li>
+<li>For UETH the cap is small, so almost any exit covers it; the row says little.</li>
+<li>The window is short: it starts when recording started. The thinnest minute so far is not the thinnest minute there will be.</li>
+</ul>
+
+<footer>
+Data: Hyperliquid's public info API, KyberSwap's public aggregator API, Morpho's public API. Per-minute widths: <a href="https://github.com/psyto/bidwall-board/blob/main/data/widths.json">data/widths.json</a>.
+Not advice. Built by <a href="https://x.com/psyto">@psyto</a>. Source: <a href="https://github.com/psyto/bidwall-board">psyto/bidwall-board</a>.
+</footer>
+</main>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const usd = (x) => x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : `$${Math.round(x / 1e3)}K`;
+const pct = (x) => `${(x * 100).toFixed(1)}%`;
+const dur = (d) => d >= 1 ? `${d.toFixed(1)} days` : `${(d * 24).toFixed(1)} hours`;
+const utc = (s) => s.slice(0, 16).replace("T", " ") + " UTC";
+const el = (tag, attrs = {}, text) => {
+  const ns = ["svg", "path", "line", "circle", "text", "rect", "g"].includes(tag) ? "http://www.w3.org/2000/svg" : null;
+  const e = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+const b = await (await fetch("board.json", { cache: "no-cache" })).json();
+$("#meta").textContent = `${b.minutes.toLocaleString()} minutes recorded, ${utc(b.from)} to ${utc(b.to)} · built ${utc(b.builtAt)}`;
+$("#sv").textContent = b.sellable;
+
+const tbody = $("#board tbody");
+for (const r of b.rows) {
+  const tr = el("tr");
+  const td = (main, sub, cls) => {
+    const c = el("td", cls ? { class: cls } : {});
+    c.append(document.createTextNode(main));
+    if (sub) c.append(el("span", { class: "sub" }, sub));
+    tr.append(c);
+  };
+  td(r.token, r.book + " spot", "tok");
+  td(usd(r.morpho.capUsd), `${r.morpho.markets.length} markets, ${usd(r.morpho.borrowedUsd)} borrowed`);
+  const lltvs = [...new Set(r.morpho.markets.map((m) => m.lltv))].sort();
+  td(r.morpho.largest ? pct(r.morpho.largest.lltv) : "–", lltvs.length > 1 ? `all: ${pct(lltvs[0])} to ${pct(lltvs.at(-1))}` : "");
+  const t = r.width.thinnest;
+  td(t ? usd(t.combined) : "–", t ? `book ${usd(t.book2)} + DEX ${usd(t.dex2)} at ${utc(t.at).slice(5)}` : "");
+  if (r.ltv) {
+    const [d, h] = r.ltv.thinnest;
+    td(pct(d.ltv), `${dur(d.days)} to sell; book alone ${pct(r.ltv.bookOnlyThinnest[0].ltv)}`);
+    td(pct(h.ltv), `book alone ${pct(r.ltv.bookOnlyThinnest[1].ltv)}`);
+  } else { td("–"); td("–"); }
+  if (r.gap === null) td("–");
+  else {
+    const pts = r.gap * 100;
+    td(`${pts > 0 ? "+" : "−"}${Math.abs(pts).toFixed(1)} pt`, pts < 0 ? "exit supports less" : "exit supports more", pts < 0 ? "gap-below" : "gap-above");
+  }
+  tbody.append(tr);
+}
+
+// One chart per token, one series each: combined exit width over time, the thinnest minute marked.
+const W = 300, H = 140, L = 44, R = 8, T = 8, B = 20;
+for (const r of b.rows) {
+  const s = r.series.map(([at, v]) => [Date.parse(at), v]);
+  if (!s.length) continue;
+  const box = el("div", { class: "chart" });
+  box.append(el("h3", {}, r.token));
+  box.append(el("div", { class: "sub" }, `median ${usd(r.width.median)} · thinnest ${usd(r.width.thinnest.combined)}`));
+  const x0 = s[0][0], x1 = s.at(-1)[0];
+  const ymax = Math.max(...s.map((p) => p[1])) * 1.08;
+  const X = (t) => L + ((t - x0) / Math.max(1, x1 - x0)) * (W - L - R);
+  const Y = (v) => T + (1 - v / ymax) * (H - T - B);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${r.token} exit width over time` });
+  for (const f of [0, 0.5, 1]) {
+    const v = ymax * f / 1.08;
+    svg.append(el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }));
+    svg.append(el("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, usd(v)));
+  }
+  svg.append(el("text", { x: L, y: H - 4 }, utc(r.series[0][0]).slice(5, 16)));
+  svg.append(el("text", { x: W - R, y: H - 4, "text-anchor": "end" }, utc(r.series.at(-1)[0]).slice(5, 16)));
+  let d = "", prev = null;
+  for (const [t, v] of s) {
+    const gap = prev !== null && t - prev > 5 * 60_000; // break the line over missing minutes
+    d += `${d === "" || gap ? "M" : "L"}${X(t).toFixed(1)},${Y(v).toFixed(1)}`;
+    prev = t;
+  }
+  svg.append(el("path", { d, fill: "none", stroke: "var(--series-1)", "stroke-width": 1.5, "stroke-linejoin": "round" }));
+  const lo = s.reduce((a, p) => (p[1] < a[1] ? p : a));
+  svg.append(el("circle", { cx: X(lo[0]), cy: Y(lo[1]), r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }));
+  const cross = el("line", { y1: T, y2: H - B, stroke: "var(--text-secondary)", "stroke-width": 1, visibility: "hidden" });
+  const dot = el("circle", { r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, visibility: "hidden" });
+  svg.append(cross, dot);
+  const hit = el("rect", { x: L, y: 0, width: W - L - R, height: H - B, fill: "transparent" });
+  svg.append(hit);
+  const tip = el("div", { class: "tip" });
+  box.append(svg, tip);
+  const hide = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.style.display = "none"; };
+  hit.addEventListener("pointermove", (ev) => {
+    const rect = svg.getBoundingClientRect();
+    const t = x0 + ((ev.clientX - rect.left) / rect.width * W - L) / (W - L - R) * (x1 - x0);
+    let i = 0, j = s.length - 1;
+    while (j - i > 1) { const m = (i + j) >> 1; if (s[m][0] < t) i = m; else j = m; }
+    const p = Math.abs(s[i][0] - t) < Math.abs(s[j][0] - t) ? s[i] : s[j];
+    for (const n of [cross]) { n.setAttribute("x1", X(p[0])); n.setAttribute("x2", X(p[0])); n.setAttribute("visibility", "visible"); }
+    dot.setAttribute("cx", X(p[0])); dot.setAttribute("cy", Y(p[1])); dot.setAttribute("visibility", "visible");
+    tip.textContent = `${utc(new Date(p[0]).toISOString())}  ${usd(p[1])}`;
+    tip.style.display = "block";
+    const px = X(p[0]) / W * rect.width;
+    tip.style.left = `${Math.min(Math.max(8, px - 70), rect.width - 150)}px`;
+    tip.style.top = `${Y(p[1]) / H * rect.height + 20}px`;
+  });
+  hit.addEventListener("pointerleave", hide);
+  $("#charts").append(box);
+}
+</script>
+</body>
+</html>

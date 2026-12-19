@@ -1,0 +1,3 @@
+[submodule "lib/sellable"]
+	path = lib/sellable
+	url = https://github.com/psyto/sellable
