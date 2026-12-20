@@ -97,14 +97,20 @@ h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(30px
 @media (max-width: 720px) { .mtrack .zl { max-width: 34%; font-size: 12px; } .mtrack .pl { font-size: 11px; } }
 /* use this data */
 .use .usel { color: var(--muted); max-width: 72ch; }
-.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; border-top: 2px solid var(--ink); padding-top: 14px; }
+.ways { list-style: none; padding: 12px 0 0; margin: 0 0 8px; border-top: 2px solid var(--ink); }
+.ways li { padding: 6px 0; color: var(--muted); max-width: 80ch; }
+.ways li b { color: var(--ink); }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -12px 0 8px; font-size: 15px; color: var(--muted); }
+.ask pre { margin: 0; }
+details.method { margin-top: 56px; border-top: 2px solid var(--ink); }
+details.method > summary { font-size: 20px; }
+details.method h2 { font-size: 19px; margin-top: 36px; }
 .ways h3 { margin: 0 0 6px; font-size: 17px; }
 .ways p { margin: 0 0 8px; color: var(--muted); font-size: 15px; }
 pre { margin: 0 0 8px; padding: 10px 12px; background: var(--track); border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.45; }
 code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .92em; }
 .samp { margin-top: 16px; }
 .samp pre { max-height: 420px; }
-@media (max-width: 720px) { .ways { grid-template-columns: 1fr; } }
 /* live */
 .status { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--track); margin: 0 0 10px; }
 .status .ic { width: 10px; height: 10px; border-radius: 50%; background: var(--band); }
@@ -243,7 +249,8 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
   <p class="status" id="status"><span class="ic" aria-hidden="true"></span><span id="status-t"></span></p>
   <div class="meter" role="img" id="meter"><div class="mtrack" id="mtrack"></div><div class="maxis" id="maxis"></div><div class="mkey" id="mkey"></div></div>
   <p class="asof" id="asof"></p>
-  <h2 style="margin-top:8px">If HYPE falls from here</h2>
+  <div class="ask"><span>Ask your AI agent instead:</span><pre><code>claude mcp add bidwall -- npx -y bidwall-board</code></pre></div>
+  <h2>Fall by fall</h2>
   <div class="ladder" id="ladder" role="table" aria-label="WHYPE put up for sale by liquidations at each fall in HYPE, and how long it takes to sell"></div>
   <p class="lkey" id="lkey"></p>
 </div>
@@ -251,31 +258,17 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
 
 <section class="use" id="use">
   <h2>Use this data</h2>
-  <p class="usel">Every number above comes from public APIs and a minute-by-minute record of HyperCore's spot books that exists nowhere else: Hyperliquid does not archive them. Take it into your own tools or your AI agent.</p>
-  <div class="ways">
-    <div>
-      <h3>Ask your AI agent</h3>
-      <p>An MCP server with four tools: <code>danger_line</code>, <code>liquidation_ladder</code>, <code>exit_depth_now</code>, <code>board_history</code>. Every call reads live.</p>
-      <pre><code>claude mcp add bidwall -- npx -y bidwall-board</code></pre>
-      <p>Then ask: “How far can HYPE fall before Morpho’s USDC lenders lose?”</p>
-    </div>
-    <div>
-      <h3>Call it from code</h3>
-      <p>The same module this page runs, for Node or the browser. No key.</p>
-      <pre><code>import { snapshot } from "bidwall-board";
-const s = await snapshot("WHYPE");
-s.lossStartsPct; // 33</code></pre>
-    </div>
-    <div>
-      <h3>Take the files</h3>
-      <p>Rebuilt every day: <a href="board.json">board.json</a> (the board) and <a href="https://github.com/psyto/bidwall-board/blob/main/data/widths.json">widths.json</a> (every minute since 2026-12-19).</p>
-      <pre><code>curl -s https://psyto.github.io/bidwall-board/board.json</code></pre>
-    </div>
-  </div>
+  <p class="usel">HyperCore's spot books are not archived anywhere. This board has recorded them every minute since 2026-12-19, and reads the rest live from public APIs.</p>
+  <ul class="ways">
+    <li><b>AI agents:</b> an MCP server, <code>npx -y bidwall-board</code>. Tools: <code>danger_line</code>, <code>liquidation_ladder</code>, <code>exit_depth_now</code>, <code>board_history</code>.</li>
+    <li><b>Code:</b> <code>import { snapshot } from "bidwall-board"</code>, the module this page runs. No key.</li>
+    <li><b>Files:</b> <a href="board.json">board.json</a> and <a href="https://github.com/psyto/bidwall-board/blob/main/data/widths.json">widths.json</a>, rebuilt daily.</li>
+  </ul>
   <details class="samp"><summary><span>What <code>snapshot("WHYPE")</code> returns right now</span></summary><pre id="sample">Loading</pre></details>
-  <p class="usel">Need it hosted, with history by the minute or alerts? <a href="https://x.com/psyto">Tell @psyto on X</a> what you would use it for.</p>
+  <p class="usel">Want it hosted, by the minute, or as alerts? <a href="https://x.com/psyto">Tell @psyto on X</a> what you would use it for.</p>
 </section>
 
+<details class="method"><summary>How it's measured, and what the board has recorded</summary><div class="inner">
 <h2>Selling all of it</h2>
 
 <section class="sell" id="sell" aria-label="How long selling all of it takes">
@@ -329,22 +322,10 @@ s.lossStartsPct; // 33</code></pre>
   <li>Book widths are snapshots and DEX widths are quotes, not fills. Hedging on the perp book is not counted.</li>
   <li>The window starts when recording started. The thinnest minute so far is not the thinnest there will be.</li>
 </ul></div></details>
-
-<section class="next">
-  <div>
-    <h3>See it move</h3>
-    <p>The board is rebuilt every day from the minute readings and the fill archive. Follow for what the numbers show as more days come in.</p>
-    <a class="btn primary" href="https://x.com/psyto">Follow @psyto</a>
-  </div>
-  <div>
-    <h3>Lend against HyperEVM collateral?</h3>
-    <p>If you curate or run a market and want your collateral on the board, send a message.</p>
-    <a class="btn" href="https://x.com/psyto">Message @psyto on X</a>
-  </div>
-</section>
+</div></details>
 
 <footer>
-  Data: Hyperliquid's public API and fill archive, KyberSwap's public aggregator, Morpho's public API. Per-minute widths: <a href="https://github.com/psyto/bidwall-board/blob/main/data/widths.json">data/widths.json</a>. Source: <a href="https://github.com/psyto/bidwall-board">psyto/bidwall-board</a>. Not advice.
+  Rebuilt daily, live while open. Data: Hyperliquid's API and fill archive, KyberSwap, Morpho's API. Source: <a href="https://github.com/psyto/bidwall-board">psyto/bidwall-board</a>. By <a href="https://x.com/psyto">@psyto</a>. Not advice.
 </footer>
 </main>
 
@@ -538,10 +519,10 @@ async function tick() {
       : `Calm: bids at ${ratio === null ? "–" : Math.round(ratio * 100) + "%"} of usual, nearest cliff ${cliff === null ? "beyond a 90% fall" : `at a ${cliff}% fall`}`;
     $("#headline").textContent = lossAt === null
       ? `USDC lent against WHYPE on Morpho stays covered even if HYPE falls 90%.`
-      : `If HYPE falls ${lossAt}% before the loans are sold off, USDC lenders start losing. Its worst day so far: −${s.worstFalls.day.fallPct}%.`;
+      : `If HYPE falls ${lossAt}% before the loans are sold off, USDC lenders on Morpho start losing.`;
     $("#lede").textContent = cliff === null
       ? `The bids take every liquidation at once.`
-      : `Lenders here: those supplying USDC to Morpho markets on HyperEVM that take WHYPE as collateral. From a ${cliff}% fall, liquidations put up more WHYPE (${usd(s.forSaleAtCliffUsd)}) than the bids take at once (${usd(blk)}), so selling it takes hours. What matters is whether the price reaches −${lossAt ?? "–"}% before it is sold.`;
+      : `From a ${cliff}% fall, liquidations put more WHYPE up for sale than the bids take at once. What isn't sold before −${lossAt ?? "–"}% is the lenders' loss.`;
     $("#asof").textContent = `HYPE $${px.toFixed(2)}. Read from Hyperliquid and Morpho at ${new Date(s.at).toLocaleTimeString("en-GB", { timeZone: "UTC" })} UTC; refreshes every minute while this page is open. ${s.loans.count} loans against WHYPE.`;
     const lad = $("#ladder"); lad.replaceChildren();
     const head = el("div", { class: "lrow head", role: "row" }); head.append(el("span", {}, "HYPE falls"), el("span", {}, "WHYPE put up for sale by liquidations, in dollars at that price"), el("span", { class: "t" }, "Time to sell it"));
@@ -563,7 +544,7 @@ async function tick() {
       row.append(f, bar, t);
       lad.append(row);
     }
-    $("#lkey").innerHTML = `<span class="sw" style="background:var(--band)"></span>sells at once, within 2% &nbsp; <span class="sw" style="background:#c26b12"></span>more than the bids take: waits for them to come back &nbsp; <span class="key lltv"></span> ${usd(blk)}, what the bids take at a time. Dollars at the fallen price, so a bigger fall can show fewer dollars for more WHYPE. A loan is liquidated at the price where its debt reaches its market's LLTV, and all its collateral is counted. The bids are today's; in a real fall they are usually thinner.`;
+    $("#lkey").innerHTML = `<span class="sw" style="background:var(--band)"></span>sells at once, within 2% &nbsp; <span class="sw" style="background:#c26b12"></span>more than the bids take: waits for them to come back &nbsp; <span class="key lltv"></span> ${usd(blk)}, what the bids take at a time. In dollars at the fallen price. Today's bids; in a real fall they are usually thinner.`;
     const { rows, ...short } = s;
     $("#sample").textContent = JSON.stringify({ ...short, rows: rows.slice(4, 6) }, (k, v) => typeof v === "number" ? +v.toPrecision(6) : v, 2);
     $("#live").hidden = false; $("#live-err").hidden = true;
