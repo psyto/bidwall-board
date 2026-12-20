@@ -68,9 +68,11 @@ npm run build                     # site/board.json and data/widths.json (adds t
 npm run serve                     # http://localhost:8787
 ```
 
-Every day at 00:17 UTC, `.github/workflows/rebuild.yml` does the same on GitHub Actions and
-deploys the page. It reads the bucket through a role that trusts only this repository's `main`
-branch via GitHub's OIDC and can only list and read `rows/`; no AWS keys are stored here.
+Every day at 00:17 UTC, `.github/workflows/rebuild.yml` does the same on GitHub Actions,
+including `node build/fills.ts` for the new archive hours (about $0.06 a day of transfer), and
+deploys the page. It uses a role that trusts only this repository's `main` branch via GitHub's
+OIDC and can only list and read the recorder's `rows/` and read the archive's
+`node_fills_by_block/hourly/`; no AWS keys are stored here.
 
 `data/widths.json` holds every minute's widths (book within 2% and 5%, DEX within 2%), so the
 board can be rebuilt from it without the bucket.
