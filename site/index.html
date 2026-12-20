@@ -76,6 +76,25 @@ h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(30px
 .track .lab.high { top: 46px; color: var(--ink); }
 .track .lab.m { top: -12px; transform: translateX(-50%); font-weight: 600; }
 .rrow.faint .band { opacity: .55; }
+/* the danger meter */
+.meter { margin: 4px 0 6px; }
+.mtrack { position: relative; height: 80px; }
+.mkey { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.mkey b { display: block; color: var(--ink); font-size: 15px; }
+.mkey .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+@media (max-width: 720px) { .mkey { grid-template-columns: 1fr; gap: 8px; } }
+.mtrack .z { position: absolute; top: 40px; height: 28px; }
+.mtrack .z.g { background: var(--band); border-radius: 6px 0 0 6px; }
+.mtrack .z.o { background: #c26b12; }
+.mtrack .z.r { background: #b42318; border-radius: 0 6px 6px 0; }
+.mtrack .zl { position: absolute; top: 80px; font-size: 13px; line-height: 1.3; color: var(--muted); padding-left: 6px; border-left: 2px solid var(--rule); max-width: 30%; }
+.mtrack .zl b { display: block; color: var(--ink); font-size: 15px; }
+.mtrack .past { position: absolute; top: 12px; bottom: 4px; width: 2px; margin-left: -1px; background: var(--ink); }
+.mtrack .pl { position: absolute; top: 14px; font-size: 12px; white-space: nowrap; font-weight: 600; }
+.mtrack .now { position: absolute; top: 34px; height: 40px; width: 4px; margin-left: -2px; background: var(--ink); border-radius: 2px; left: 0; }
+.maxis { position: relative; height: 18px; font-size: 12px; color: var(--muted); }
+.maxis span { position: absolute; transform: translateX(-50%); }
+@media (max-width: 720px) { .mtrack .zl { max-width: 34%; font-size: 12px; } .mtrack .pl { font-size: 11px; } }
 /* live */
 .status { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--track); margin: 0 0 10px; }
 .status .ic { width: 10px; height: 10px; border-radius: 50%; background: var(--band); }
@@ -212,6 +231,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
 <p class="lede" id="lede">Measured every minute on HyperCore's book and HyperEVM's DEXes.</p>
 <div id="live" hidden>
   <p class="status" id="status"><span class="ic" aria-hidden="true"></span><span id="status-t"></span></p>
+  <div class="meter" role="img" id="meter"><div class="mtrack" id="mtrack"></div><div class="maxis" id="maxis"></div><div class="mkey" id="mkey"></div></div>
   <p class="asof" id="asof"></p>
   <h2 style="margin-top:8px">If HYPE falls from here</h2>
   <div class="ladder" id="ladder" role="table" aria-label="WHYPE put up for sale by liquidations at each fall in HYPE, and how long it takes to sell"></div>
@@ -477,7 +497,44 @@ async function loans() {
   // A loan is liquidated once the price falls to debt / (tokens × LLTV).
   return out.map((x) => ({ ...x, liqPx: x.debt / (x.tokens * x.lltv) }));
 }
-let LO_ = null, LOat = 0;
+let LO_ = null, LOat = 0, HIST = null;
+// HYPE's worst falls since it listed: one day (from the previous close) and one week (from the 7-day high).
+async function history() {
+  const c = await postJ(HL, { type: "candleSnapshot", req: { coin: "HYPE", interval: "1d", startTime: Date.UTC(2024, 10, 1), endTime: Date.now() } });
+  const d = c.map((x) => ({ t: x.t, h: +x.h, l: +x.l, c: +x.c }));
+  let w = { v: 0, t: 0 }, day = { v: 0, t: 0 };
+  for (let i = 1; i < d.length; i++) {
+    const hi = Math.max(...d.slice(Math.max(0, i - 7), i).map((x) => x.h));
+    if (1 - d[i].l / hi > w.v) w = { v: 1 - d[i].l / hi, t: d[i].t };
+    if (1 - d[i].l / d[i - 1].c > day.v) day = { v: 1 - d[i].l / d[i - 1].c, t: d[i].t };
+  }
+  const f = (x) => ({ v: +(x.v * 100).toFixed(1), at: new Date(x.t).toISOString().slice(0, 10) });
+  return { day: f(day), week: f(w) };
+}
+// One line from today's price down: green while the bids take every liquidation, orange once they do not, red once suppliers lose.
+function drawMeter(cliff, lossAt, h) {
+  const MAX = 60, MX = (v) => `${(Math.min(v, MAX) / MAX) * 100}%`;
+  const t = $("#mtrack"); t.replaceChildren();
+  const c = cliff ?? MAX, l = lossAt ?? MAX;
+  const o = Math.min(c, l);
+  t.append(el("div", { class: "z g", style: `left:0;width:${MX(o)}` }));
+  if (l > o) t.append(el("div", { class: "z o", style: `left:${MX(o)};width:calc(${MX(l)} - ${MX(o)})` }));
+  if (l < MAX) t.append(el("div", { class: "z r", style: `left:${MX(l)};width:calc(100% - ${MX(l)})` }));
+  t.append(el("div", { class: "now" }));
+  const k = $("#mkey"); k.replaceChildren();
+  const key = (color, title, text) => { const d = el("div"); const bb = el("b"); bb.append(el("span", { class: "sw", style: `background:${color}` }), document.createTextNode(title)); d.append(bb, document.createTextNode(text)); k.append(d); };
+  key("var(--band)", `Today to −${o}%`, "Liquidations sell at once: the bids take them.");
+  if (l > o) key("#c26b12", `−${o}% to −${l}%`, "More WHYPE for sale than the bids take. The sale waits for them to come back.");
+  if (l < MAX) key("#b42318", `Beyond −${l}%`, "USDC suppliers lose on what has not been sold by then.");
+  const marks = [[h.day.v, `Worst day so far: −${h.day.v}%, ${h.day.at}`], [h.week.v, `Worst week: −${h.week.v}%, ${h.week.at}`]].sort((a, b) => a[0] - b[0]);
+  marks.forEach(([x, lab], i) => {
+    t.append(el("div", { class: "past", style: `left:${MX(x)}` }));
+    t.append(el("div", { class: "pl", style: `left:${MX(x)};top:${i === 0 ? 0 : 14}px;transform:${i === 0 ? "translateX(calc(-100% - 6px))" : "translateX(6px)"}` }, lab));
+  });
+  const ax = $("#maxis"); ax.replaceChildren();
+  for (let v = 0; v <= MAX; v += 10) ax.append(el("span", { style: `left:${MX(v)}${v === 0 ? ";transform:none" : v === MAX ? ";transform:translateX(-100%)" : ""}` }, v === 0 ? "today" : `−${v}%`));
+  $("#meter").setAttribute("aria-label", `HYPE falls from today. Bids take every liquidation until −${c}%; suppliers lose from −${l}%. Worst day so far −${h.day.v}%, worst week −${h.week.v}%.`);
+}
 async function tick() {
   try {
     if (!LO_ || Date.now() - LOat > 5 * 60_000) { LO_ = await loans(); LOat = Date.now(); }
@@ -489,6 +546,11 @@ async function tick() {
     const already = saleAt(0);
     let cliff = null;
     for (let i = 1; i <= 60; i++) if (saleAt(i / 100) > blk) { cliff = i; break; }
+    const short = (d) => LO_.reduce((a, x) => a + Math.max(0, x.debt - x.tokens * px * (1 - d)), 0);
+    let lossAt = null;
+    for (let i = 1; i <= 90; i++) if (short(i / 100) > 1e5) { lossAt = i; break; }
+    if (!HIST) HIST = await history();
+    drawMeter(cliff, lossAt, HIST);
     const usual = W.width.bookMedian;
     const ratio = usual ? book.usd / usual : null;
     const warn = (ratio !== null && ratio < 0.5) || (cliff !== null && cliff <= 10) || already > 1;
@@ -496,10 +558,12 @@ async function tick() {
     $("#status-t").textContent = warn
       ? (already > 1 ? `${usd(already)} of WHYPE can be liquidated right now` : ratio !== null && ratio < 0.5 ? `Bids are thin: ${Math.round(ratio * 100)}% of usual` : `A ${cliff}% fall is enough to overwhelm the bids`)
       : `Calm: bids at ${ratio === null ? "–" : Math.round(ratio * 100) + "%"} of usual, nearest cliff ${cliff === null ? "beyond a 60% fall" : `at a ${cliff}% fall`}`;
-    $("#headline").textContent = cliff === null
-      ? `Even a 60% fall in HYPE would not put more WHYPE up for sale than the bids take at once.`
-      : `A ${cliff}% fall in HYPE would put ${usd(saleAt(cliff / 100))} of WHYPE up for sale. The bids take ${usd(blk)} at a time.`;
-    $("#lede").textContent = `That is what sells without the price falling more than 2%: ${usd(book.usd)} on HyperCore's book right now and ${usd(dex)} on HyperEVM's DEXes. The rest waits for buyers to come back, and while it waits the price can keep falling. A shortfall is taken from the USDC suppliers of that market.`;
+    $("#headline").textContent = lossAt === null
+      ? `USDC lent against WHYPE on Morpho stays covered even if HYPE falls 90%.`
+      : `If HYPE falls ${lossAt}% before the loans are sold off, USDC lenders start losing. Its worst day so far: −${HIST.day.v}%.`;
+    $("#lede").textContent = cliff === null
+      ? `Up to a 60% fall, the bids take every liquidation at once.`
+      : `Lenders here: those supplying USDC to Morpho markets on HyperEVM that take WHYPE as collateral. From a ${cliff}% fall, liquidations put up more WHYPE (${usd(saleAt(cliff / 100))}) than the bids take at once (${usd(blk)}), so selling it takes hours. What matters is whether the price reaches −${lossAt ?? "–"}% before it is sold.`;
     $("#asof").textContent = `HYPE $${px.toFixed(2)}. Read from Hyperliquid and Morpho at ${new Date().toLocaleTimeString("en-GB", { timeZone: "UTC" })} UTC; refreshes every minute while this page is open. ${LO_.length} loans against WHYPE.`;
     const lad = $("#ladder"); lad.replaceChildren();
     const head = el("div", { class: "lrow head", role: "row" }); head.append(el("span", {}, "HYPE falls"), el("span", {}, "WHYPE put up for sale by liquidations, in dollars at that price"), el("span", { class: "t" }, "Time to sell it"));
