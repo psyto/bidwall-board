@@ -2,7 +2,7 @@
 // minute reading into data/sold.json.
 //   node build/fills.ts
 // Needs AWS credentials (the bucket is requester-pays: whoever reads it pays for the transfer,
-// about 1.2 GB a day of compressed fills, all coins) and the `lz4` command.
+// about 0.65 GB a day of compressed fills, all coins (651 MB on 2026-12-19)) and the `lz4` command.
 // s3://hl-mainnet-node-data/node_fills_by_block/hourly/<YYYYMMDD>/<hour>.lz4: one JSON line per
 // block, `events` = [address, fill] pairs. A trade appears once per side; the taker's fill has
 // `crossed: true`, and its `side` "A" means the taker sold. Each hour is read once: the hours

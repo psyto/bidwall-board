@@ -48,7 +48,7 @@ day is one day.
   1,440 ÷ its minutes. Minute readings, so anything faster than a minute shows as a minute.
 - **Sales** (`build/fills.ts`, `build/sales.ts`): taker fills with side "A" on HYPE, UBTC and
   UETH spot from `s3://hl-mainnet-node-data/node_fills_by_block/hourly/` (requester pays, about
-  1.2 GB a day for all coins, streamed and summed per minute reading into `data/sold.json`). A
+  0.65 GB a day for all coins, streamed and summed per minute reading into `data/sold.json`). A
   sale counts at a tenth of the bids within 2% before it; back means 90% of the lower of the
   bids before it and their 6-hour median.
 
