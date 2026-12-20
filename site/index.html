@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How far can HYPE fall before Morpho's USDC lenders lose money? | bidwall board</title>
+<title>Live liquidation risk for Morpho lenders on HyperEVM | bidwall board</title>
 <meta name="description" content="Live: the fall in HYPE at which people lending USDC against WHYPE on Morpho start losing money, from every loan's liquidation price and the bids on HyperCore and HyperEVM. As data for your code or AI agent.">
-<meta property="og:title" content="How far can HYPE fall before Morpho's USDC lenders lose money?">
+<meta property="og:title" content="Live liquidation risk for Morpho lenders on HyperEVM">
 <meta property="og:description" content="Live, from every Morpho loan against WHYPE and the bids on HyperCore and HyperEVM. As data for your code or AI agent.">
 <meta property="og:image" content="https://psyto.github.io/bidwall-board/og.png">
 <meta property="og:url" content="https://psyto.github.io/bidwall-board/">
@@ -53,7 +53,8 @@ main { max-width: 1040px; margin: 0 auto; padding: 28px 24px 72px; }
 .updated { color: var(--muted); font-size: 14px; }
 
 /* headline */
-h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(30px, 4.6vw, 52px); line-height: 1.06; letter-spacing: -0.012em; margin: 40px 0 14px; max-width: 24ch; text-wrap: balance; }
+h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(28px, 4vw, 44px); line-height: 1.08; letter-spacing: -0.01em; margin: 36px 0 22px; text-wrap: balance; }
+.q { font-size: 20px; font-weight: 600; margin: 0 0 4px; max-width: 70ch; }
 .answer { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin: 4px 0 14px; }
 .answer .big { font-weight: 750; font-variation-settings: "wdth" 70; font-size: clamp(72px, 11vw, 132px); line-height: .9; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .answer .ans-t { color: var(--muted); font-size: 18px; max-width: 34ch; }
@@ -253,7 +254,8 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
   <span class="updated" id="updated">Loading</span>
 </header>
 
-<h1 id="headline">How far can HYPE fall before Morpho's USDC lenders lose money?</h1>
+<h1 id="headline">Live liquidation risk for Morpho lenders on HyperEVM</h1>
+<p class="q">How far can HYPE fall before USDC lent against WHYPE starts losing money?</p>
 <div class="answer" id="answer" hidden><span class="big" id="ans-n"></span><span class="ans-t" id="ans-t"></span></div>
 <p class="lede" id="lede">Measured every minute on HyperCore's book and HyperEVM's DEXes.</p>
 <div id="live" hidden>
