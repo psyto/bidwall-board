@@ -221,9 +221,6 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
 </footer>
 </main>
 
-<div class="draft" role="group" aria-label="Draft: headline option">Headline
-  <button data-h="a" aria-pressed="true">A</button><button data-h="b" aria-pressed="false">B</button><button data-h="c" aria-pressed="false">C</button>
-</div>
 
 <script type="module">
 const $ = (s) => document.querySelector(s);
@@ -261,7 +258,7 @@ const setH = (k) => {
   document.querySelectorAll(".draft button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.h === k)));
 };
 document.querySelectorAll(".draft button").forEach((x) => x.addEventListener("click", () => setH(x.dataset.h)));
-setH(new URLSearchParams(location.search).get("h") ?? "a");
+setH(new URLSearchParams(location.search).get("h") ?? "c");
 
 // The ruler: 50% to 100%.
 const LO = 0.5, HI = 1.0;
