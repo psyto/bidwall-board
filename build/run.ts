@@ -8,6 +8,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, existsSy
 import { join } from "node:path";
 import { widthsFromRow, TOKENS, type Minute } from "./widths.ts";
 import { buildRow, toBars, type MorphoMarket, type Candle } from "./board.ts";
+import { episodes, refillsPerDay, DEFAULT_OPTS } from "./refill.ts";
 
 const UA = { "user-agent": "bidwall-board" };
 
@@ -58,12 +59,22 @@ for (const f of files(dir)) {
 console.log(`${before} minutes kept, ${byMinute.size - before} new`);
 const minutes = [...byMinute.values()].sort((a, b) => a.at.localeCompare(b.at));
 
+const toMin = (at: string) => Date.parse(at) / 60_000;
+const eps = Object.fromEntries(
+  TOKENS.map((t) => [
+    t.token,
+    episodes(minutes.filter((m) => m.widths[t.token].book2 !== null).map((m) => ({ t: toMin(m.at), w: m.widths[t.token].book2! }))),
+  ])
+);
+const refill = refillsPerDay(Object.values(eps).flat());
+const iso = (min: number) => new Date(min * 60_000).toISOString();
+
 const markets = await morpho();
 const rows = [];
 for (const t of TOKENS) {
   const bars5m = toBars(await candles(t.spotCoin, "5m", 7));
   const daily = toBars(await candles(t.spotCoin, "1d", 366));
-  rows.push(buildRow(t.token, minutes, markets, bars5m, daily));
+  rows.push(buildRow(t.token, minutes, markets, bars5m, daily, refill?.refills ?? null));
 }
 
 const board = {
@@ -73,6 +84,12 @@ const board = {
   minutes: minutes.length,
   sellable: "v0.1.0",
   params: { loss: 0.05, alpha: 0.01, c: 2, bookLossWithinCombined: 0.02, dexLossWithinCombined: 0.02 },
+  refill: {
+    method: DEFAULT_OPTS,
+    refillsPerDay: refill?.refills ?? null,
+    slowest: refill ? { ...refill.slowest, start: iso(refill.slowest.start), token: Object.keys(eps).find((k) => eps[k].includes(refill.slowest)) } : null,
+    episodes: Object.fromEntries(Object.entries(eps).map(([k, es]) => [k, es.map((e) => ({ ...e, start: iso(e.start) }))])),
+  },
   rows,
 };
 mkdirSync("site", { recursive: true });
@@ -88,3 +105,4 @@ for (const r of rows) {
   );
 }
 console.log(`${minutes.length} minutes, ${board.from} to ${board.to}`);
+if (refill) console.log(`refills ${refill.refills.toFixed(1)}/day from the slowest episode, ${refill.slowest.minutesBack.toFixed(0)} min${refill.slowest.censored ? " (still open)" : ""}; LTV at that rate: ${rows.map((r) => `${r.token} ${r.ltv?.measured ? (r.ltv.measured.ltv * 100).toFixed(1) + "%" : "-"}`).join(", ")}`);

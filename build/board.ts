@@ -78,8 +78,10 @@ export type Row = {
     thinnest: Lend[]; // combined width at its thinnest minute, refills 1 and 24
     latest: Lend[];
     bookOnlyThinnest: Lend[]; // the spot book alone (what a contract reading only HyperCore sees)
+    measured: Lend | null; // combined width at its thinnest minute, at the measured refill rate
   } | null;
   gap: number | null; // ltv.thinnest at 1 refill a day minus the largest market's LLTV
+  gapMeasured: number | null; // the same at the measured refill rate
   series: [string, number][]; // combined width per minute, for the chart
 };
 
@@ -88,7 +90,8 @@ export function buildRow(
   minutes: Minute[],
   markets: MorphoMarket[],
   bars5m: Bar[],
-  daily: Bar[]
+  daily: Bar[],
+  measuredRefills: number | null = null
 ): Row {
   const t = TOKENS.find((x) => x.token === token)!;
   const addr = (s: string) => s.toLowerCase();
@@ -136,6 +139,7 @@ export function buildRow(
         thinnest: [1, 24].map((k) => lend(capUsd, thinnest!.combined, k, bars5m, daily)),
         latest: [1, 24].map((k) => lend(capUsd, latest!.combined, k, bars5m, daily)),
         bookOnlyThinnest: [1, 24].map((k) => lend(capUsd, bookThinnest!, k, bars5m, daily)),
+        measured: measuredRefills === null ? null : lend(capUsd, thinnest!.combined, measuredRefills, bars5m, daily),
       }
     : null;
   const largest = mine.length ? strip(mine[0]) : null;
@@ -153,6 +157,7 @@ export function buildRow(
     },
     ltv,
     gap: ltv && largest ? ltv.thinnest[0].ltv - largest.lltv : null,
+    gapMeasured: ltv?.measured && largest ? ltv.measured.ltv - largest.lltv : null,
     series: usable.map((w) => [w.at, Math.round(w.combined)]),
   };
 }

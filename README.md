@@ -7,19 +7,21 @@ lend dollars against the same collateral.
 
 Page: https://psyto.github.io/bidwall-board/
 
-## What it shows (first build, 2026-12-19 01:59 to 22:49 UTC, 1,251 minutes)
+## What it shows (2026-12-19 01:59 to 2026-12-20 01:15 UTC, 1,397 minutes)
 
-| Collateral | Posted in Morpho (dollar loans) | Morpho LLTV, largest market | Exit, thinnest minute | LTV, refills once a day | LTV, refills every hour |
+| Collateral | Posted in Morpho (dollar loans) | Morpho LLTV, largest market | Exit, thinnest minute | LTV at the measured refill rate (14.1 a day) | LTV if bids came back once a day |
 |---|---|---|---|---|---|
-| WHYPE | $26.88M | 77% | $2.56M | 68.3% (book alone 53.2%) | 87.0% |
-| UBTC | $1.94M | 77% | $0.66M | 74.8% | 91.5% |
-| UETH | $0.03M | 77% | $0.68M | 92.3% | 94.5% |
+| WHYPE | $27.10M | 77% | $2.56M | 84.5% | 68.2% (book alone 53.1%) |
+| UBTC | $1.93M | 77% | $0.66M | 90.5% | 74.8% |
+| UETH | $0.03M | 77% | $0.68M | 94.3% | 92.3% |
 
-For HYPE, whether 77% is too loose turns on how fast the bids come back after a large sale: at
-once a day the exit supports 8.7 points less than the largest market allows, at once an hour
-10 points more. Nobody has measured that rate on HyperCore; the recorder behind this board is
-measuring it. Reading only HyperCore's book would understate the HYPE exit: at its thinnest
-minute the DEXes took $2.0M within 2% against the book's $0.56M.
+Whether HYPE's 77% is too loose turns on how fast bids come back. In the first day the HyperCore
+book thinned to under half its usual depth eight times (UBTC and UETH in the same minute at 08:25
+UTC, WHYPE and UBTC at 16:09: likely one market maker quoting several books). Every time it came
+back, the slowest in 102 minutes (UETH), WHYPE's within 10. At that pace the exit supports more
+than 77%; at once a day, less. The caveat that matters: the price did not move while the depth
+fell, so these were bids pulled and put back, not bids eaten by a sale. Refill after a
+liquidation sale is still unmeasured, and one day is one day.
 
 ## How
 
@@ -34,6 +36,10 @@ minute the DEXes took $2.0M within 2% against the book's $0.56M.
   sell = cap ÷ (exit × refills a day); the smaller of exp(−2·σ·√days) and 1 − the 1-in-100
   drawdown over that many days, minus the 5% loss. σ from 7 days of 5-minute candles,
   drawdowns from a year of daily candles (Hyperliquid's spot pair).
+- **Refills** (`build/refill.ts`): an episode starts when the book within 2% holds under half
+  its median of the previous six hours and ends when it is back at 90% of it. The slowest
+  episode over all books sets the rate for all of them, capped at 24 a day:
+  1,440 ÷ its minutes. Minute readings, so anything faster than a minute shows as a minute.
 
 Not shown, and why: Morpho's LLTV is a liquidation threshold with its own incentive, this is a
 borrow limit (same direction, not one-for-one). Book widths are snapshots and DEX widths are

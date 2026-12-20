@@ -83,10 +83,17 @@ This board measures the exit every minute (HyperCore's spot book and HyperEVM's 
 <th>Posted in Morpho<br>(dollar loans)</th>
 <th>Morpho LLTV<br>(largest market)</th>
 <th>Exit at the thinnest minute<br>(book + DEX, ≤ 2% each)</th>
-<th>LTV the exit supports<br>refills once a day</th>
-<th>… refills every hour</th>
-<th>Gap at once a day<br>(vs largest market)</th>
+<th>LTV the exit supports<br>at the measured refill rate<span id="rate"></span></th>
+<th>… if bids came back<br>only once a day</th>
+<th>Gap at the measured rate<br>(vs largest market)</th>
 </tr></thead>
+<tbody></tbody>
+</table></div>
+
+<h2>How fast the bids come back</h2>
+<p class="lede" id="refill-lede"></p>
+<div class="card"><table id="episodes">
+<thead><tr><th>Book</th><th>Thinned at</th><th>Depth before<br>(within 2%, 6-hour median)</th><th>Lowest</th><th>Back to half</th><th>Back to 90%</th></tr></thead>
 <tbody></tbody>
 </table></div>
 
@@ -98,12 +105,13 @@ This board measures the exit every minute (HyperCore's spot book and HyperEVM's 
 <li><b>Exit.</b> Each minute: the USD of bids within 2% of mid on the HyperCore spot book (a lower bound, read conservatively), plus the largest sale on a doubling ladder ($250K, $500K, $1M…) that KyberSwap quotes into USDC on HyperEVM at no more than 2% below a $100 sale. Each venue loses at most 2%, so the sum stays inside the model's 5% loss budget. The ladder's steps make the DEX part a lower bound too.</li>
 <li><b>Cap.</b> All collateral posted in Morpho's HyperEVM markets that lend dollars against that token, treated as one position sold through one exit.</li>
 <li><b>LTV.</b> Sellable's <code>lendingLtv</code> (tag <span id="sv">v0.1.0</span>): days to sell = cap ÷ (exit × refills a day); the smaller of exp(−2·σ·√days) and 1 − the 1-in-100 drawdown over that many days, minus the 5% loss. σ from the last 7 days of 5-minute candles, drawdowns from the last year of daily candles, both from Hyperliquid's spot pair.</li>
-<li><b>Refills.</b> How fast the bids come back after a large sale has not been measured yet; the recorder behind this board exists to measure it. Once a day is Sellable's assumption for pools; once an hour is shown to bracket it.</li>
+<li><b>Refills.</b> An episode starts at a minute when the HyperCore book within 2% holds less than half its median of the previous six hours, and ends when it is back at 90% of that median. The slowest episode over all three books sets the rate for all of them (books thinned in the same minute, so one market maker likely quotes several), capped at 24 a day: refills a day = 1,440 ÷ its minutes. Once a day, Sellable's assumption for pools, is shown next to it.</li>
 </ul>
 
 <h2>What this does not say</h2>
 <ul>
 <li>Morpho's LLTV is a liquidation threshold with its own incentive; the number here is a borrow limit. They point the same way, but are not one-for-one.</li>
+<li>The refill rate is measured on bids that were pulled and put back, not on bids eaten by a sale: so far the price did not move while the depth fell. Whether bids come back as fast after a liquidation sells into them, and whether DEX pools refill at the same pace, is not measured. Readings are a minute apart, so anything faster than a minute shows as a minute.</li>
 <li>Book widths are snapshots and DEX widths are quotes, not fills. Neither counts hedging on the perp book, which would widen the exit.</li>
 <li>For UETH the cap is small, so almost any exit covers it; the row says little.</li>
 <li>The window is short: it starts when recording started. The thinnest minute so far is not the thinnest minute there will be.</li>
@@ -148,17 +156,38 @@ for (const r of b.rows) {
   td(r.morpho.largest ? pct(r.morpho.largest.lltv) : "–", lltvs.length > 1 ? `all: ${pct(lltvs[0])} to ${pct(lltvs.at(-1))}` : "");
   const t = r.width.thinnest;
   td(t ? usd(t.combined) : "–", t ? `book ${usd(t.book2)} + DEX ${usd(t.dex2)} at ${utc(t.at).slice(5)}` : "");
+  const pt = (g) => `${g > 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(1)} pt`;
   if (r.ltv) {
-    const [d, h] = r.ltv.thinnest;
-    td(pct(d.ltv), `${dur(d.days)} to sell; book alone ${pct(r.ltv.bookOnlyThinnest[0].ltv)}`);
-    td(pct(h.ltv), `book alone ${pct(r.ltv.bookOnlyThinnest[1].ltv)}`);
+    const [d] = r.ltv.thinnest;
+    const m = r.ltv.measured;
+    td(m ? pct(m.ltv) : "–", m ? `${dur(m.days)} to sell` : "no episode yet");
+    td(pct(d.ltv), `book alone ${pct(r.ltv.bookOnlyThinnest[0].ltv)}`);
   } else { td("–"); td("–"); }
-  if (r.gap === null) td("–");
-  else {
-    const pts = r.gap * 100;
-    td(`${pts > 0 ? "+" : "−"}${Math.abs(pts).toFixed(1)} pt`, pts < 0 ? "exit supports less" : "exit supports more", pts < 0 ? "gap-below" : "gap-above");
-  }
+  if (r.gapMeasured === null) td("–");
+  else td(pt(r.gapMeasured), `${r.gapMeasured < 0 ? "exit supports less" : "exit supports more"}; once a day ${pt(r.gap)}`, r.gapMeasured < 0 ? "gap-below" : "gap-above");
   tbody.append(tr);
+}
+
+const rf = b.refill;
+if (rf && rf.refillsPerDay !== null) {
+  const sl = rf.slowest;
+  $("#rate").textContent = ` (${rf.refillsPerDay.toFixed(1)} a day)`;
+  $("#refill-lede").textContent = `Every time the HyperCore spot book thinned to under half its usual depth, how long until it was back. ` +
+    `The slowest so far, ${sl.token} at ${utc(sl.start)}, took ${Math.round(sl.minutesBack)} minutes${sl.censored ? " and is still open" : ""}: ` +
+    `bids coming back that slowly is ${rf.refillsPerDay.toFixed(1)} refills a day, the rate used in the table above.`;
+} else {
+  $("#rate").textContent = " (none measured yet)";
+  $("#refill-lede").textContent = "No episode yet.";
+}
+const eb = $("#episodes tbody");
+const mins = (x) => x === null ? "not yet" : `${Math.round(x)} min`;
+for (const [tok, es] of Object.entries(rf?.episodes ?? {})) {
+  const book = b.rows.find((r) => r.token === tok)?.book ?? tok;
+  for (const e of es) {
+    const tr = el("tr");
+    for (const [v, cls] of [[book, "tok"], [utc(e.start)], [usd(e.baseline)], [usd(e.low)], [mins(e.minutesToHalf)], [e.censored ? `${mins(e.minutesBack)}+ (open)` : mins(e.minutesBack)]]) tr.append(el("td", cls ? { class: cls } : {}, v));
+    eb.append(tr);
+  }
 }
 
 // One chart per token, one series each: combined exit width over time, the thinnest minute marked.
