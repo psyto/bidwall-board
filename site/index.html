@@ -3,275 +3,358 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bidwall board: what HyperEVM collateral can be sold for, against what lenders allow</title>
-<meta name="description" content="For WHYPE, UBTC and UETH: the loan-to-value that HyperCore's spot book and HyperEVM's DEXes support, minute by minute, next to the LLTVs of Morpho markets on HyperEVM.">
+<title>bidwall board: can HyperEVM collateral be sold at the LTV lenders allow?</title>
+<meta name="description" content="Morpho lends up to 77% against WHYPE on HyperEVM. How much of it could actually be sold, measured every minute on HyperCore's book and HyperEVM's DEXes, and the LTV that exit supports.">
+<meta property="og:title" content="bidwall board: can HyperEVM collateral be sold at the LTV lenders allow?">
+<meta property="og:description" content="The LTV each collateral's exit supports, measured every minute, against the LLTVs of Morpho markets on HyperEVM. Updated daily.">
+<meta property="og:image" content="https://psyto.github.io/bidwall-board/og.png">
+<meta property="og:url" content="https://psyto.github.io/bidwall-board/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@psyto">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
 <style>
 :root {
   color-scheme: light;
-  --surface-0: #f6f6f4;
-  --surface-1: #ffffff;
-  --text-primary: #191919;
-  --text-secondary: #666666;
-  --rule: #e3e3e0;
-  --grid: #ececea;
-  --series-1: #257de0;
-  --below: #b3261e;
-  --above: #1d6b2f;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --paper: #eef2f5;
+  --ink: #13212e;
+  --muted: #5a6977;
+  --rule: #cdd5dd;
+  --band: #2f8f6b;
+  --band-soft: #cfe8dc;
+  --track: #dde4ea;
+  --focus: #1f6feb;
+  --font: "Archivo", ui-sans-serif, system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --surface-0: #111111;
-    --surface-1: #191919;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --rule: #2c2c2c;
-    --grid: #262626;
-    --series-1: #338ced;
-    --below: #f08a80;
-    --above: #7fd08f;
+    --paper: #0f1a24;
+    --ink: #e6edf3;
+    --muted: #93a3b1;
+    --rule: #263544;
+    --band: #4cc49a;
+    --band-soft: #1d4a3b;
+    --track: #1b2835;
+    --focus: #6aa5ff;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--surface-0); color: var(--text-primary); font: 15px/1.55 var(--sans); }
-main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 64px; }
-h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; letter-spacing: -0.01em; }
-h2 { font-size: 17px; margin: 40px 0 10px; }
-p, li { color: var(--text-primary); }
-.lede { color: var(--text-secondary); margin: 0 0 24px; max-width: 70ch; }
-.meta { font: 12px/1.5 var(--mono); color: var(--text-secondary); margin-bottom: 20px; }
-.card { background: var(--surface-1); border: 1px solid var(--rule); border-radius: 10px; padding: 4px 0; overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-th:first-child, td:first-child { text-align: left; }
-tr:last-child td { border-bottom: 0; }
-th { font-size: 12px; font-weight: 600; color: var(--text-secondary); vertical-align: bottom; white-space: normal; }
-td.tok { font-weight: 650; }
-td .sub { display: block; font-size: 12px; color: var(--text-secondary); max-width: 24ch; margin-left: auto; }
-td:first-child .sub { margin-left: 0; }
-td { font-size: 16px; }
-.gap-below { color: var(--below); font-weight: 650; }
-.gap-above { color: var(--above); font-weight: 650; }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
-.chart { background: var(--surface-1); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 14px 8px; position: relative; }
-.chart h3 { font-size: 14px; margin: 0 0 2px; }
-.chart .sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--font); font-variation-settings: "wdth" 100; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+main { max-width: 1040px; margin: 0 auto; padding: 28px 24px 72px; }
+
+/* masthead */
+.mast { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.brand { font-weight: 700; font-variation-settings: "wdth" 75; font-size: 20px; letter-spacing: 0.01em; text-decoration: none; }
+.updated { color: var(--muted); font-size: 14px; }
+
+/* headline */
+h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(30px, 4.6vw, 52px); line-height: 1.06; letter-spacing: -0.012em; margin: 40px 0 14px; max-width: 24ch; text-wrap: balance; }
+.lede { color: var(--muted); font-size: 18px; max-width: 62ch; margin: 0 0 36px; }
+
+/* the ruler */
+.ruler { margin: 0 0 8px; }
+.scale, .rrow { display: grid; grid-template-columns: 150px 1fr; column-gap: 20px; align-items: center; }
+.scale .ticks { position: relative; height: 22px; }
+.scale .ticks span { position: absolute; transform: translateX(-50%); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rrow { padding: 18px 0; border-top: 1px solid var(--rule); }
+.rrow:last-child { border-bottom: 1px solid var(--rule); }
+.who .tok { display: block; font-weight: 700; font-variation-settings: "wdth" 75; font-size: 28px; line-height: 1; }
+.who .posted { display: block; color: var(--muted); font-size: 13px; margin-top: 6px; }
+.track { position: relative; height: 64px; }
+.track .bg { position: absolute; left: 0; right: 0; top: 26px; height: 12px; background: var(--track); border-radius: 6px; }
+.track .grid { position: absolute; top: 18px; height: 28px; width: 1px; background: var(--rule); }
+.track .band { position: absolute; top: 22px; height: 20px; border-radius: 10px; background: linear-gradient(90deg, var(--band-soft), var(--band)); }
+.track .lltv { position: absolute; top: 8px; height: 48px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
+.track .lab { position: absolute; font-size: 13px; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.track .lab b { font-weight: 700; font-variation-settings: "wdth" 80; font-size: 17px; }
+.track .lab.low { top: 46px; transform: translateX(-100%); text-align: right; color: var(--muted); }
+.track .lab.high { top: 46px; color: var(--ink); }
+.track .lab.m { top: -12px; transform: translateX(-50%); font-weight: 600; }
+.rrow.faint .band { opacity: .55; }
+.legend { display: grid; grid-template-columns: 150px 1fr; column-gap: 20px; color: var(--muted); font-size: 14px; margin-top: 12px; }
+.legend p { margin: 0; max-width: 70ch; }
+.key { display: inline-block; vertical-align: middle; }
+.key.band { width: 34px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--band-soft), var(--band)); }
+.key.lltv { width: 3px; height: 16px; background: var(--ink); border-radius: 2px; margin: 0 4px; }
+
+/* today */
+h2 { font-weight: 650; font-variation-settings: "wdth" 85; font-size: 22px; margin: 56px 0 14px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 2px solid var(--ink); }
+.fact { padding: 16px 20px 16px 0; }
+.fact + .fact { padding-left: 20px; border-left: 1px solid var(--rule); }
+.fact .n { font-weight: 700; font-variation-settings: "wdth" 70; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.fact p { margin: 8px 0 0; color: var(--muted); font-size: 15px; max-width: 34ch; }
+
+/* per token */
+.tokens { border-top: 2px solid var(--ink); }
+.trow { display: grid; grid-template-columns: 150px repeat(4, 1fr); column-gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+.trow .tok { font-weight: 700; font-variation-settings: "wdth" 75; font-size: 22px; }
+.trow .v { font-size: 20px; font-weight: 600; font-variation-settings: "wdth" 85; }
+.trow .k { display: block; color: var(--muted); font-size: 13px; }
+.trow .s { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+/* details */
+details { border-top: 1px solid var(--rule); }
+details:last-of-type { border-bottom: 1px solid var(--rule); }
+summary { cursor: pointer; padding: 16px 0; font-weight: 600; font-size: 17px; list-style: none; display: flex; justify-content: space-between; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--muted); font-weight: 400; }
+details[open] summary::after { content: "−"; }
+.inner { padding: 0 0 24px; }
+.inner p, .inner li { max-width: 72ch; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; vertical-align: bottom; white-space: normal; }
+.charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.chart h3 { font-size: 15px; margin: 0 0 4px; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chart svg text { font: 11px var(--sans); fill: var(--text-secondary); }
-.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; font: 12px/1.4 var(--mono); color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; white-space: nowrap; }
-ul { padding-left: 20px; max-width: 76ch; }
-li { margin: 4px 0; }
-code { font: 13px var(--mono); }
-a { color: var(--series-1); }
-footer { margin-top: 48px; font-size: 13px; color: var(--text-secondary); }
+.chart svg text { font: 11px var(--font); fill: var(--muted); }
+
+/* end */
+.next { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; border-top: 2px solid var(--ink); padding-top: 20px; }
+.next h3 { margin: 0 0 6px; font-size: 18px; }
+.next p { margin: 0 0 10px; color: var(--muted); max-width: 46ch; }
+.btn { display: inline-block; padding: 10px 16px; border: 1.5px solid var(--ink); border-radius: 6px; text-decoration: none; font-weight: 600; }
+.btn.primary { background: var(--ink); color: var(--paper); }
+footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch; }
+
+/* draft only */
+.draft { position: fixed; right: 16px; bottom: 16px; background: var(--ink); color: var(--paper); border-radius: 8px; padding: 10px 12px; font-size: 13px; display: flex; gap: 6px; align-items: center; z-index: 10; }
+.draft button { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+.draft button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+
+@media (max-width: 720px) {
+  main { padding: 20px 16px 96px; }
+  .scale, .rrow, .legend { grid-template-columns: 1fr; }
+  .scale .label { display: none; }
+  .rrow { row-gap: 10px; }
+  .legend > :first-child { display: none; }
+  .facts { grid-template-columns: 1fr; }
+  .fact, .fact + .fact { padding: 14px 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .fact:first-child { border-top: 0; }
+  .trow { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+  .trow .tok { grid-column: 1 / -1; }
+  .charts { grid-template-columns: 1fr; }
+  .next { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track .band { transition: clip-path .9s cubic-bezier(.2,.7,.2,1); clip-path: inset(0 0 0 0 round 10px); }
+  .ruler.pre .track .band { clip-path: inset(0 100% 0 0 round 10px); }
+}
 </style>
 </head>
 <body>
 <main>
-<h1>What HyperEVM collateral can be sold for, against what lenders allow</h1>
-<p class="lede">A lender's loan-to-value should depend on how much of the collateral can actually be sold, not only on how much its price moves.
-This board measures the exit every minute (HyperCore's spot book and HyperEVM's DEXes), turns its thinnest minute into a loan-to-value with
-<a href="https://github.com/psyto/sellable">Sellable</a>'s lending model, and sets it next to the LLTVs of
-<a href="https://app.morpho.org/hyperevm">Morpho</a> markets on HyperEVM that lend dollars against the same collateral.</p>
-<div class="meta" id="meta">Loading…</div>
+<header class="mast">
+  <a class="brand" href="./">bidwall board</a>
+  <span class="updated" id="updated">Loading</span>
+</header>
 
-<div class="card"><table id="board">
-<thead><tr>
-<th>Collateral</th>
-<th>Posted in Morpho<br>(dollar loans)</th>
-<th>Morpho LLTV<br>(largest market)</th>
-<th>Exit at the thinnest minute<br>(book + DEX, ≤ 2% each)</th>
-<th>LTV the exit supports<br>at the measured refill rate<span id="rate"></span></th>
-<th>… if bids came back<br>only once a day</th>
-<th>Gap at the measured rate<br>(vs largest market)</th>
-</tr></thead>
-<tbody></tbody>
-</table></div>
+<h1 id="headline">Morpho lends 77% against WHYPE. Whether the exit backs that depends on how fast bids come back.</h1>
+<p class="lede" id="lede">Every minute we measure how much of each collateral could be sold within 2% on HyperCore's book and HyperEVM's DEXes, and turn the thinnest minute into the loan-to-value it can carry.</p>
 
-<h2>How fast the bids come back</h2>
-<p class="lede" id="refill-lede"></p>
-<div class="card"><table id="episodes">
-<thead><tr><th>Book</th><th>Thinned at</th><th>Depth before<br>(within 2%, 6-hour median)</th><th>Lowest</th><th>Back to half</th><th>Back to 90%</th></tr></thead>
-<tbody></tbody>
-</table></div>
+<section class="ruler pre" id="ruler" aria-label="Loan-to-value each exit supports, against Morpho's LLTV">
+  <div class="scale" aria-hidden="true"><span class="label"></span><div class="ticks" id="ticks"></div></div>
+  <div id="rows"></div>
+  <div class="legend"><span></span><p><span class="key band"></span> the LTV the exit supports: from bids coming back once a day (left end) to as fast as measured (right end). <span class="key lltv"></span> Morpho's largest market for that collateral.</p></div>
+</section>
 
-<h2>After a sale</h2>
-<p class="lede" id="sales-lede"></p>
-<div class="card"><table id="sales">
-<thead><tr><th>Book</th><th>Sold in the minute</th><th>Share of the bids<br>within 2%</th><th>Bids before<br>(usual)</th><th>Next reading</th><th>Lowest</th><th>Back to 90% of the lower<br>of before and usual</th></tr></thead>
-<tbody></tbody>
-</table></div>
+<h2>The last 24 hours</h2>
+<div class="facts" id="facts"></div>
 
-<h2>Exit width, minute by minute</h2>
-<div class="charts" id="charts"></div>
+<h2>Per collateral</h2>
+<div class="tokens" id="tokens"></div>
 
-<h2>How the numbers are made</h2>
-<ul>
-<li><b>Exit.</b> Each minute: the USD of bids within 2% of mid on the HyperCore spot book (a lower bound, read conservatively), plus the largest sale on a doubling ladder ($250K, $500K, $1M…) that KyberSwap quotes into USDC on HyperEVM at no more than 2% below a $100 sale. Each venue loses at most 2%, so the sum stays inside the model's 5% loss budget. The ladder's steps make the DEX part a lower bound too.</li>
-<li><b>Cap.</b> All collateral posted in Morpho's HyperEVM markets that lend dollars against that token, treated as one position sold through one exit.</li>
-<li><b>LTV.</b> Sellable's <code>lendingLtv</code> (tag <span id="sv">v0.1.0</span>): days to sell = cap ÷ (exit × refills a day); the smaller of exp(−2·σ·√days) and 1 − the 1-in-100 drawdown over that many days, minus the 5% loss. σ from the last 7 days of 5-minute candles, drawdowns from the last year of daily candles, both from Hyperliquid's spot pair.</li>
-<li><b>Refills.</b> An episode starts at a minute when the HyperCore book within 2% holds less than half its median of the previous six hours, and ends when it is back at 90% of that median. The slowest episode over all three books sets the rate for all of them (books thinned in the same minute, so one market maker likely quotes several), capped at 24 a day: refills a day = 1,440 ÷ its minutes. Once a day, Sellable's assumption for pools, is shown next to it.</li>
-</ul>
+<h2>Everything behind the numbers</h2>
+<details id="d-refill"><summary>How fast the bids came back after they thinned</summary><div class="inner">
+  <p id="refill-lede"></p>
+  <div class="tablewrap"><table id="episodes"><thead><tr><th>Book</th><th>Thinned at</th><th>Usual depth within 2%</th><th>Lowest</th><th>Back to half</th><th>Back to 90%</th></tr></thead><tbody></tbody></table></div>
+</div></details>
+<details id="d-sales"><summary>What large sales did to the bids</summary><div class="inner">
+  <p id="sales-lede"></p>
+  <div class="tablewrap"><table id="sales"><thead><tr><th>Book</th><th>Sold in a minute</th><th>Share of the bids within 2%</th><th>Before (usual)</th><th>Next reading</th><th>Back to 90%</th></tr></thead><tbody></tbody></table></div>
+</div></details>
+<details><summary>Exit width, minute by minute</summary><div class="inner"><div class="charts" id="charts"></div></div></details>
+<details><summary>How the numbers are made</summary><div class="inner"><ul>
+  <li><b>Exit.</b> Each minute: the USD of bids within 2% of mid on the HyperCore spot book (a lower bound, read conservatively), plus the largest sale on a doubling ladder that KyberSwap quotes into USDC on HyperEVM at no more than 2% below a $100 sale. Each venue loses at most 2%, inside the model's 5% budget.</li>
+  <li><b>Cap.</b> All collateral posted in Morpho's HyperEVM markets that lend dollars against that token, as one position sold through one exit.</li>
+  <li><b>LTV.</b> <a href="https://github.com/psyto/sellable">Sellable</a>'s <code>lendingLtv</code> (<span id="sv">v0.1.0</span>): days to sell = cap ÷ (exit × refills a day); the smaller of exp(−2·σ·√days) and 1 − the 1-in-100 drawdown over that many days, minus the 5% loss. σ from 7 days of 5-minute candles, drawdowns from a year of daily candles.</li>
+  <li><b>Refills.</b> An episode starts when the book within 2% holds under half its 6-hour median and ends when it is back at 90%. The slowest episode over all books sets the rate: 1,440 ÷ its minutes, at most 24 a day.</li>
+  <li><b>Sales.</b> Taker sales from Hyperliquid's public fill archive, each put between the minute readings around it.</li>
+</ul></div></details>
+<details><summary>What this does not say</summary><div class="inner"><ul>
+  <li>Morpho's LLTV is a liquidation threshold with its own incentive; the LTV here is a borrow limit. They point the same way, but are not one-for-one.</li>
+  <li>The refill rate comes from bids that were pulled and put back, the slower case so far. The largest sale seen was 38% of the bids within 2%; liquidating a whole Morpho cap would be many times the book, and that is not measured.</li>
+  <li>Book widths are snapshots and DEX widths are quotes, not fills. Hedging on the perp book is not counted.</li>
+  <li>The window starts when recording started. The thinnest minute so far is not the thinnest there will be.</li>
+</ul></div></details>
 
-<h2>What this does not say</h2>
-<ul>
-<li>Morpho's LLTV is a liquidation threshold with its own incentive; the number here is a borrow limit. They point the same way, but are not one-for-one.</li>
-<li>The refill rate in the table comes from bids that were pulled and put back, which so far is the slower case: after every sale of a tenth or more of the bids, they were back within minutes. But the largest sale seen was 38% of the bids within 2%; a liquidation of a whole Morpho cap would be many times the book, and how the bids behave then is not measured. DEX pools' refill is not measured. Readings are a minute apart, so anything faster than a minute shows as a minute.</li>
-<li>Book widths are snapshots and DEX widths are quotes, not fills. Neither counts hedging on the perp book, which would widen the exit.</li>
-<li>For UETH the cap is small, so almost any exit covers it; the row says little.</li>
-<li>The window is short: it starts when recording started. The thinnest minute so far is not the thinnest minute there will be.</li>
-</ul>
+<section class="next">
+  <div>
+    <h3>See it move</h3>
+    <p>The board is rebuilt every day from the minute readings and the fill archive. Follow for what the numbers show as more days come in.</p>
+    <a class="btn primary" href="https://x.com/psyto">Follow @psyto</a>
+  </div>
+  <div>
+    <h3>Lend against HyperEVM collateral?</h3>
+    <p>If you curate or run a market and want your collateral on the board, send a message.</p>
+    <a class="btn" href="https://x.com/psyto">Message @psyto on X</a>
+  </div>
+</section>
 
 <footer>
-Data: Hyperliquid's public info API, KyberSwap's public aggregator API, Morpho's public API. Per-minute widths: <a href="https://github.com/psyto/bidwall-board/blob/main/data/widths.json">data/widths.json</a>.
-Not advice. Built by <a href="https://x.com/psyto">@psyto</a>. Source: <a href="https://github.com/psyto/bidwall-board">psyto/bidwall-board</a>.
+  Data: Hyperliquid's public API and fill archive, KyberSwap's public aggregator, Morpho's public API. Per-minute widths: <a href="https://github.com/psyto/bidwall-board/blob/main/data/widths.json">data/widths.json</a>. Source: <a href="https://github.com/psyto/bidwall-board">psyto/bidwall-board</a>. Not advice.
 </footer>
 </main>
 
+<div class="draft" role="group" aria-label="Draft: headline option">Headline
+  <button data-h="a" aria-pressed="true">A</button><button data-h="b" aria-pressed="false">B</button><button data-h="c" aria-pressed="false">C</button>
+</div>
+
 <script type="module">
 const $ = (s) => document.querySelector(s);
-const usd = (x) => x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : `$${Math.round(x / 1e3)}K`;
-const pct = (x) => `${(x * 100).toFixed(1)}%`;
-const dur = (d) => d >= 1 ? `${d.toFixed(1)} days` : `${(d * 24).toFixed(1)} hours`;
-const utc = (s) => s.slice(0, 16).replace("T", " ") + " UTC";
 const el = (tag, attrs = {}, text) => {
-  const ns = ["svg", "path", "line", "circle", "text", "rect", "g"].includes(tag) ? "http://www.w3.org/2000/svg" : null;
-  const e = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+  const svg = ["svg", "path", "line", "circle", "text", "rect"].includes(tag);
+  const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   if (text !== undefined) e.textContent = text;
   return e;
 };
+const usd = (x) => x >= 1e6 ? `$${(x / 1e6).toFixed(x >= 1e7 ? 1 : 2)}M` : x >= 1e3 ? `$${Math.round(x / 1e3)}K` : `$${Math.round(x)}`;
+const pct = (x) => `${(x * 100).toFixed(1)}%`;
+const share = (x) => `${Math.round(x * 100)}%`;
+const pct0 = (x) => { const p = x * 100; return Math.abs(p - Math.round(p)) < 1e-9 ? `${Math.round(p)}%` : `${p.toFixed(1)}%`; };
+const when = (s) => new Date(s).toLocaleString("en-GB", { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " UTC";
+const dur = (d) => d >= 1 ? `${d.toFixed(1)} days` : `${(d * 24).toFixed(1)} hours`;
 
 const b = await (await fetch("board.json", { cache: "no-cache" })).json();
-$("#meta").textContent = `${b.minutes.toLocaleString()} minutes recorded, ${utc(b.from)} to ${utc(b.to)} · built ${utc(b.builtAt)}`;
+$("#updated").textContent = `Updated ${when(b.builtAt)}`;
 $("#sv").textContent = b.sellable;
+const W = b.rows.find((r) => r.token === "WHYPE");
 
-const tbody = $("#board tbody");
+// Headline options (draft): the words are the author's choice.
+const H = {
+  a: [`Morpho lends ${pct0(W.morpho.largest.lltv)} against WHYPE. Whether the exit backs that depends on how fast bids come back.`,
+      `Every minute we measure how much of each collateral could be sold within 2% on HyperCore's book and HyperEVM's DEXes, and turn the thinnest minute into the loan-to-value it can carry.`],
+  b: [`How much of your HyperEVM collateral could actually be sold?`,
+      `Lenders set loan-to-value from price swings. This board sets it from the bids: measured every minute on HyperCore and HyperEVM, against what Morpho markets allow.`],
+  c: [`WHYPE's exit supports ${pct(W.ltv.thinnest[0].ltv)} to ${pct(W.ltv.measured.ltv)}. Morpho allows ${pct0(W.morpho.largest.lltv)}.`,
+      `The range is how fast bids come back after they thin: once a day at the low end, as fast as measured at the high end. Measured every minute since ${when(b.from)}.`],
+};
+const setH = (k) => {
+  $("#headline").textContent = H[k][0];
+  $("#lede").textContent = H[k][1];
+  document.querySelectorAll(".draft button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.h === k)));
+};
+document.querySelectorAll(".draft button").forEach((x) => x.addEventListener("click", () => setH(x.dataset.h)));
+setH(new URLSearchParams(location.search).get("h") ?? "a");
+
+// The ruler: 50% to 100%.
+const LO = 0.5, HI = 1.0;
+const X = (v) => `${((Math.min(HI, Math.max(LO, v)) - LO) / (HI - LO)) * 100}%`;
+for (let v = 0.5; v <= 1.0001; v += 0.1) $("#ticks").append(el("span", { style: `left:${X(v)}` }, pct0(Math.round(v * 10) / 10)));
 for (const r of b.rows) {
-  const tr = el("tr");
-  const td = (main, sub, cls) => {
-    const c = el("td", cls ? { class: cls } : {});
-    c.append(document.createTextNode(main));
-    if (sub) c.append(el("span", { class: "sub" }, sub));
-    tr.append(c);
-  };
-  td(r.token, r.book + " spot", "tok");
-  td(usd(r.morpho.capUsd), `${r.morpho.markets.length} markets, ${usd(r.morpho.borrowedUsd)} borrowed`);
+  if (!r.ltv?.measured || !r.morpho.largest) continue;
+  const lo = Math.min(r.ltv.thinnest[0].ltv, r.ltv.measured.ltv);
+  const hi = Math.max(r.ltv.thinnest[0].ltv, r.ltv.measured.ltv);
+  const m = r.morpho.largest.lltv;
+  const small = r.morpho.capUsd < 1e6;
+  const row = el("div", { class: "rrow" + (small ? " faint" : "") });
+  const who = el("div", { class: "who" });
+  who.append(el("span", { class: "tok" }, r.token), el("span", { class: "posted" }, `${usd(r.morpho.capUsd)} posted in Morpho${small ? ", too small to say much" : ""}`));
+  const tr = el("div", { class: "track", role: "img", "aria-label": `${r.token}: the exit supports ${pct(lo)} to ${pct(hi)}; Morpho allows ${pct(m)}` });
+  tr.append(el("div", { class: "bg" }));
+  for (let v = 0.6; v < 0.95; v += 0.1) tr.append(el("div", { class: "grid", style: `left:${X(v)}` }));
+  tr.append(el("div", { class: "band", style: `left:${X(lo)};width:calc(${X(hi)} - ${X(lo)})`, title: `${pct(lo)} if bids come back once a day; ${pct(hi)} at the measured rate` }));
+  tr.append(el("div", { class: "lltv", style: `left:${X(m)}`, title: `Morpho's largest market: ${pct(m)}` }));
+  const lab = (cls, x, big, small) => { const d = el("div", { class: "lab " + cls, style: `left:${x}` }); d.append(el("b", {}, big)); if (small) d.append(document.createTextNode(" " + small)); return d; };
+  if (hi - lo >= 0.08 && hi < 0.9) {
+    tr.append(lab("low", `calc(${X(lo)} - 6px)`, pct(lo), "once a day"));
+    tr.append(lab("high", `calc(${X(hi)} + 6px)`, pct(hi), "as measured"));
+  } else {
+    // A narrow band or one near the right edge: one label, ending at the band's right end.
+    tr.append(lab("low", `${X(hi)}`, `${pct(lo)} to ${pct(hi)}`, ""));
+  }
+  tr.append(el("div", { class: "lab m", style: `left:${X(m)}` }, `Morpho ${pct0(m)}`));
+  row.append(who, tr);
+  $("#rows").append(row);
+}
+requestAnimationFrame(() => requestAnimationFrame(() => $("#ruler").classList.remove("pre")));
+
+// The last 24 hours.
+const since = Date.parse(b.to) - 86_400_000;
+const sales = Object.entries(b.sales?.events ?? {}).flatMap(([tok, es]) => es.map((e) => ({ tok, ...e }))).filter((e) => Date.parse(e.at) >= since);
+const eps = Object.entries(b.refill?.episodes ?? {}).flatMap(([tok, es]) => es.map((e) => ({ tok, ...e }))).filter((e) => Date.parse(e.start) >= since);
+const thin = b.rows.map((r) => ({ tok: r.token, w: r.width.thinnest })).filter((x) => x.w && Date.parse(x.w.at) >= since);
+const facts = [];
+if (sales.length) {
+  const s = sales.reduce((a, e) => (e.share > a.share ? e : a));
+  const slow = Math.max(...sales.filter((e) => !e.censored).map((e) => e.minutesBack));
+  facts.push([share(s.share), `The largest sale took ${share(s.share)} of ${s.tok}'s bids within 2% (${usd(s.sold)} in a minute). After every large sale, the bids were back within ${Math.round(slow)} minutes.`]);
+}
+if (eps.length) {
+  const e = eps.reduce((a, x) => (x.minutesBack > a.minutesBack ? x : a));
+  facts.push([`${Math.round(e.minutesBack)} min`, `The slowest the bids came back after thinning, on ${e.tok} at ${when(e.start)}. That pace is ${b.refill.refillsPerDay.toFixed(1)} refills a day, the rate in the ruler.`]);
+}
+const tw = thin.find((x) => x.tok === "WHYPE") ?? thin[0];
+if (tw) facts.push([usd(tw.w.combined), `The least ${tw.tok} could be sold for within 2%, at ${when(tw.w.at)}: ${usd(tw.w.book2)} on HyperCore's book and ${usd(tw.w.dex2)} on HyperEVM's DEXes.`]);
+for (const [n, t] of facts) { const f = el("div", { class: "fact" }); f.append(el("div", { class: "n" }, n), el("p", {}, t)); $("#facts").append(f); }
+
+// Per collateral.
+for (const r of b.rows) {
+  const row = el("div", { class: "trow" });
+  row.append(el("div", { class: "tok" }, r.token));
+  const cell = (k, v, s) => { const c = el("div"); c.append(el("span", { class: "k" }, k), el("span", { class: "v" }, v)); if (s) c.append(el("span", { class: "s" }, s)); row.append(c); };
   const lltvs = [...new Set(r.morpho.markets.map((m) => m.lltv))].sort();
-  td(r.morpho.largest ? pct(r.morpho.largest.lltv) : "–", lltvs.length > 1 ? `all: ${pct(lltvs[0])} to ${pct(lltvs.at(-1))}` : "");
+  cell("Posted in Morpho", usd(r.morpho.capUsd), `${r.morpho.markets.length} markets, LLTV ${pct0(lltvs[0])} to ${pct0(lltvs.at(-1))}`);
   const t = r.width.thinnest;
-  td(t ? usd(t.combined) : "–", t ? `book ${usd(t.book2)} + DEX ${usd(t.dex2)} at ${utc(t.at).slice(5)}` : "");
-  const pt = (g) => `${g > 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(1)} pt`;
-  if (r.ltv) {
-    const [d] = r.ltv.thinnest;
-    const m = r.ltv.measured;
-    td(m ? pct(m.ltv) : "–", m ? `${dur(m.days)} to sell` : "no episode yet");
-    td(pct(d.ltv), `book alone ${pct(r.ltv.bookOnlyThinnest[0].ltv)}`);
-  } else { td("–"); td("–"); }
-  if (r.gapMeasured === null) td("–");
-  else td(pt(r.gapMeasured), `${r.gapMeasured < 0 ? "exit supports less" : "exit supports more"}; once a day ${pt(r.gap)}`, r.gapMeasured < 0 ? "gap-below" : "gap-above");
-  tbody.append(tr);
+  cell("Exit, thinnest minute", t ? usd(t.combined) : "–", t ? `book ${usd(t.book2)}, DEX ${usd(t.dex2)}` : "");
+  cell("Median exit", r.width.median ? usd(r.width.median) : "–", "book + DEX within 2%");
+  const m = r.ltv?.measured;
+  cell("Time to sell the cap", m ? dur(m.days) : "–", m ? `at ${b.refill.refillsPerDay.toFixed(1)} refills a day` : "");
+  $("#tokens").append(row);
 }
 
+// Details: refill episodes.
 const rf = b.refill;
-if (rf && rf.refillsPerDay !== null) {
-  const sl = rf.slowest;
-  $("#rate").textContent = ` (${rf.refillsPerDay.toFixed(1)} a day)`;
-  $("#refill-lede").textContent = `Every time the HyperCore spot book thinned to under half its usual depth, how long until it was back. ` +
-    `The slowest so far, ${sl.token} at ${utc(sl.start)}, took ${Math.round(sl.minutesBack)} minutes${sl.censored ? " and is still open" : ""}: ` +
-    `bids coming back that slowly is ${rf.refillsPerDay.toFixed(1)} refills a day, the rate used in the table above.`;
-} else {
-  $("#rate").textContent = " (none measured yet)";
-  $("#refill-lede").textContent = "No episode yet.";
-}
-const eb = $("#episodes tbody");
+if (rf?.slowest) $("#refill-lede").textContent = `Each time a HyperCore spot book within 2% fell under half its 6-hour median, how long until it was back. The slowest, ${rf.slowest.token} at ${when(rf.slowest.start)}, took ${Math.round(rf.slowest.minutesBack)} minutes: ${rf.refillsPerDay.toFixed(1)} refills a day. So far the price did not move during these: the bids were pulled, not eaten.`;
 const mins = (x) => x === null ? "not yet" : `${Math.round(x)} min`;
-for (const [tok, es] of Object.entries(rf?.episodes ?? {})) {
-  const book = b.rows.find((r) => r.token === tok)?.book ?? tok;
-  for (const e of es) {
-    const tr = el("tr");
-    for (const [v, cls] of [[book, "tok"], [utc(e.start)], [usd(e.baseline)], [usd(e.low)], [mins(e.minutesToHalf)], [e.censored ? `${mins(e.minutesBack)}+ (open)` : mins(e.minutesBack)]]) tr.append(el("td", cls ? { class: cls } : {}, v));
-    eb.append(tr);
-  }
+for (const [tok, es] of Object.entries(rf?.episodes ?? {})) for (const e of es) {
+  const tr = el("tr");
+  for (const v of [tok, when(e.start), usd(e.baseline), usd(e.low), mins(e.minutesToHalf), e.censored ? `${mins(e.minutesBack)}+ (open)` : mins(e.minutesBack)]) tr.append(el("td", {}, v));
+  $("#episodes tbody").append(tr);
 }
-
-const sa = b.sales;
-const sb = $("#sales tbody");
-if (sa) {
-  const all = Object.entries(sa.events).flatMap(([tok, es]) => es.map((e) => ({ tok, ...e })));
-  all.sort((x, y) => y.share - x.share);
-  const backs = all.filter((e) => !e.censored).map((e) => e.minutesBack);
-  const open = all.filter((e) => e.censored).length;
-  const biggest = all[0];
-  $("#sales-lede").textContent = all.length
-    ? `Sales by takers from Hyperliquid's public fill archive (${sa.hours} hours read), each put between the minute readings around it. ` +
-      `${all.length} sales took a tenth or more of the bids within 2% in a minute; the largest, ${usd(biggest.sold)} of ${biggest.tok}, was ${Math.round(biggest.share * 100)}% of them. ` +
-      (backs.length ? `After every one, the bids were back to 90% of their depth (before the sale or usual, whichever was lower) within ${Math.round(Math.max(...backs))} minutes` : "") +
-      (open ? `; ${open} not yet back.` : ".") +
-      ` That is far faster than after the pulled bids above, so the table keeps the slower rate.`
-    : `No sale took a tenth of the bids within 2% in a minute in the ${sa.hours} hours read.`;
-  for (const e of all) {
-    const tr = el("tr");
-    const book = b.rows.find((r) => r.token === e.tok)?.book ?? e.tok;
-    for (const [v, cls] of [[book, "tok"], [`${usd(e.sold)}, ${utc(e.at).slice(5)}`], [`${Math.round(e.share * 100)}%`], [`${usd(e.before)} (${usd(e.usual)})`], [usd(e.after)], [usd(e.low)], [e.censored ? "not yet" : e.minutesBack <= 1.05 ? "by the next reading" : `${Math.round(e.minutesBack)} min`]]) tr.append(el("td", cls ? { class: cls } : {}, v));
-    sb.append(tr);
-  }
-} else $("#sales-lede").textContent = "The fill archive has not been read yet.";
-
-// One chart per token, one series each: combined exit width over time, the thinnest minute marked.
-const W = 300, H = 140, L = 44, R = 8, T = 8, B = 20;
+// Details: sales.
+const all = Object.entries(b.sales?.events ?? {}).flatMap(([tok, es]) => es.map((e) => ({ tok, ...e }))).sort((x, y) => y.share - x.share);
+if (b.sales) $("#sales-lede").textContent = `Taker sales from Hyperliquid's public fill archive (${b.sales.hours} hours read) that took a tenth or more of the bids within 2% in a minute. "Back" is 90% of the lower of the bids before the sale and their 6-hour median.`;
+for (const e of all) {
+  const tr = el("tr");
+  for (const v of [e.tok, `${usd(e.sold)}, ${when(e.at)}`, share(e.share), `${usd(e.before)} (${usd(e.usual)})`, usd(e.after), e.censored ? "not yet" : e.minutesBack <= 1.05 ? "by the next reading" : `${Math.round(e.minutesBack)} min`]) tr.append(el("td", {}, v));
+  $("#sales tbody").append(tr);
+}
+// Details: charts, one series each.
+const CW = 300, CH = 120, L = 42, R = 6, T = 6, B = 18;
 for (const r of b.rows) {
   const s = r.series.map(([at, v]) => [Date.parse(at), v]);
   if (!s.length) continue;
   const box = el("div", { class: "chart" });
-  box.append(el("h3", {}, r.token));
-  box.append(el("div", { class: "sub" }, `median ${usd(r.width.median)} · thinnest ${usd(r.width.thinnest.combined)}`));
-  const x0 = s[0][0], x1 = s.at(-1)[0];
-  const ymax = Math.max(...s.map((p) => p[1])) * 1.08;
-  const X = (t) => L + ((t - x0) / Math.max(1, x1 - x0)) * (W - L - R);
-  const Y = (v) => T + (1 - v / ymax) * (H - T - B);
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${r.token} exit width over time` });
-  for (const f of [0, 0.5, 1]) {
-    const v = ymax * f / 1.08;
-    svg.append(el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }));
-    svg.append(el("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, usd(v)));
-  }
-  svg.append(el("text", { x: L, y: H - 4 }, utc(r.series[0][0]).slice(5, 16)));
-  svg.append(el("text", { x: W - R, y: H - 4, "text-anchor": "end" }, utc(r.series.at(-1)[0]).slice(5, 16)));
+  box.append(el("h3", {}, `${r.token}: book + DEX within 2%`));
+  const x0 = s[0][0], x1 = s.at(-1)[0], ymax = Math.max(...s.map((p) => p[1])) * 1.08;
+  const px = (t) => L + ((t - x0) / Math.max(1, x1 - x0)) * (CW - L - R);
+  const py = (v) => T + (1 - v / ymax) * (CH - T - B);
+  const svg = el("svg", { viewBox: `0 0 ${CW} ${CH}`, role: "img", "aria-label": `${r.token} exit width over time` });
+  for (const f of [0, 0.5, 1]) { const v = (ymax * f) / 1.08; svg.append(el("line", { x1: L, x2: CW - R, y1: py(v), y2: py(v), stroke: "var(--rule)" })); svg.append(el("text", { x: L - 6, y: py(v) + 4, "text-anchor": "end" }, usd(v))); }
   let d = "", prev = null;
-  for (const [t, v] of s) {
-    const gap = prev !== null && t - prev > 5 * 60_000; // break the line over missing minutes
-    d += `${d === "" || gap ? "M" : "L"}${X(t).toFixed(1)},${Y(v).toFixed(1)}`;
-    prev = t;
-  }
-  svg.append(el("path", { d, fill: "none", stroke: "var(--series-1)", "stroke-width": 1.5, "stroke-linejoin": "round" }));
-  const lo = s.reduce((a, p) => (p[1] < a[1] ? p : a));
-  svg.append(el("circle", { cx: X(lo[0]), cy: Y(lo[1]), r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }));
-  const cross = el("line", { y1: T, y2: H - B, stroke: "var(--text-secondary)", "stroke-width": 1, visibility: "hidden" });
-  const dot = el("circle", { r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, visibility: "hidden" });
-  svg.append(cross, dot);
-  const hit = el("rect", { x: L, y: 0, width: W - L - R, height: H - B, fill: "transparent" });
-  svg.append(hit);
-  const tip = el("div", { class: "tip" });
-  box.append(svg, tip);
-  const hide = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.style.display = "none"; };
-  hit.addEventListener("pointermove", (ev) => {
-    const rect = svg.getBoundingClientRect();
-    const t = x0 + ((ev.clientX - rect.left) / rect.width * W - L) / (W - L - R) * (x1 - x0);
-    let i = 0, j = s.length - 1;
-    while (j - i > 1) { const m = (i + j) >> 1; if (s[m][0] < t) i = m; else j = m; }
-    const p = Math.abs(s[i][0] - t) < Math.abs(s[j][0] - t) ? s[i] : s[j];
-    for (const n of [cross]) { n.setAttribute("x1", X(p[0])); n.setAttribute("x2", X(p[0])); n.setAttribute("visibility", "visible"); }
-    dot.setAttribute("cx", X(p[0])); dot.setAttribute("cy", Y(p[1])); dot.setAttribute("visibility", "visible");
-    tip.textContent = `${utc(new Date(p[0]).toISOString())}  ${usd(p[1])}`;
-    tip.style.display = "block";
-    const px = X(p[0]) / W * rect.width;
-    tip.style.left = `${Math.min(Math.max(8, px - 70), rect.width - 150)}px`;
-    tip.style.top = `${Y(p[1]) / H * rect.height + 20}px`;
-  });
-  hit.addEventListener("pointerleave", hide);
+  for (const [t, v] of s) { d += `${d === "" || (prev !== null && t - prev > 300_000) ? "M" : "L"}${px(t).toFixed(1)},${py(v).toFixed(1)}`; prev = t; }
+  svg.append(el("path", { d, fill: "none", stroke: "var(--band)", "stroke-width": 1.5 }));
+  box.append(svg);
   $("#charts").append(box);
 }
 </script>
