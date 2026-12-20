@@ -565,11 +565,11 @@ async function tick() {
     const G = [
       ["The fall at which lenders start losing", lossAt === null ? "beyond −90%" : `−${lossAt}%`, "live", "danger_line → lossStartsPct"],
       ["The fall at which there is more to sell than the bids take", cliff === null ? "beyond −90%" : `−${cliff}%`, "live", "danger_line → cliffPct"],
-      ["For each fall: collateral put up for sale, the lenders' shortfall if unsold, hours to sell it", r30 ? `at −30%: ${usd(r30.forSaleUsd)} for sale, ${r30.daysToSellTodayPace ? days(r30.daysToSellTodayPace) : "at once"} to sell` : "–", "live", "liquidation_ladder → rows"],
-      ["Bids within 2% of the price: HyperCore's spot book and HyperEVM's DEXes", `${usd(bids.hypercoreBookUsd)} + ${usd(bids.hyperevmDexUsd)}${bids.bookVsUsual ? `, ${Math.round(bids.bookVsUsual * 100)}% of usual` : ""}`, "live; DEXes daily", "exit_depth_now"],
+      ["For each fall: collateral put up for sale, the lenders' shortfall if unsold, hours to sell it", r30 ? `at −30%: ${usd(r30.forSaleUsd)} for sale, ${r30.daysToSellTodayPace ? days(r30.daysToSellTodayPace) : "at once"} to sell` : "–", "live", "danger_line → rows"],
+      ["Bids within 2% of the price: HyperCore's spot book and HyperEVM's DEXes", `${usd(bids.hypercoreBookUsd)} + ${usd(bids.hyperevmDexUsd)}${bids.bookVsUsual ? `, ${Math.round(bids.bookVsUsual * 100)}% of usual` : ""}`, "live; DEXes daily", "sell_now"],
       ["Every Morpho loan against it, with the price it is liquidated at", `${s.loans.count} loans, ${usd(s.loans.debtUsd)} lent`, "live", "snapshot() → loans"],
-      ["HyperCore's bids, minute by minute", `${b.minutes.toLocaleString("en")} minutes since ${b.from?.slice(0, 10)}`, "daily", "widths.json, board_history"],
-      ["How fast the bids came back after thinning, and after large sales", `slowest ${Math.round(b.refill.slowest.minutesBack)} min`, "daily", "board_history → refill, sales"],
+      ["HyperCore's bids, minute by minute", `${b.minutes.toLocaleString("en")} minutes since ${b.from?.slice(0, 10)}`, "daily", "widths.json, history"],
+      ["How fast the bids came back after thinning, and after large sales", `slowest ${Math.round(b.refill.slowest.minutesBack)} min`, "daily", "history → refill, sales"],
       ["HYPE's worst day and week since listing", `−${s.worstFalls.day.fallPct}%, −${s.worstFalls.week.fallPct}%`, "live", "danger_line → worstFalls"],
     ];
     const gt = $("#get"); gt.replaceChildren();

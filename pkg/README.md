@@ -19,14 +19,16 @@ The text above is real output of the `danger_line` tool, read on 2026-12-20 07:1
 claude mcp add bidwall -- npx -y bidwall-board
 ```
 
-The command is the same for any MCP client: `npx -y bidwall-board`, over stdio. There are four tools, and each reads live when called:
+The command is the same for any MCP client: `npx -y bidwall-board`, over stdio. There are four tools, and each reads live when called. Every answer carries its units, the UTC time it was read, how fresh each input is, its sources and its caveats.
 
 | Tool | What it answers |
 |---|---|
-| `danger_line` | The fall at which liquidations outgrow the bids (`cliffPct`), the fall at which lenders start losing (`lossStartsPct`), the bids now against usual, and the worst day and week since listing |
-| `liquidation_ladder` | For each fall: the collateral put up for sale, the shortfall if none of it sold, and the days to sell it at today's pace and at the 2025-10-10 crash pace |
-| `exit_depth_now` | The bids within 2% on HyperCore's spot books for WHYPE, UBTC and UETH, against the usual depth |
-| `board_history` | The board's daily build: thinnest minutes, refill episodes, large sales, and the LTV each exit supports |
+| `sell_now` | How much of WHYPE, UBTC or UETH can be sold right now within 2%: HyperCore's spot book plus HyperEVM's DEXes, against the usual depth. Give `size_usd` to check one sale |
+| `danger_line` | The fall at which liquidations outgrow the bids (`cliffPct`), the fall at which lenders start losing (`lossStartsPct`), and fall by fall the collateral put up for sale, the shortfall if none of it sold, and the days to sell it at today's pace and at the 2025-10-10 crash pace |
+| `history` | What the board has recorded every minute since 2026-12-19: thinnest minutes, refill episodes, large sales, and the LTV each exit supports |
+| `list_markets` | The collateral covered and the Morpho markets on HyperEVM that lend dollars against each, with LLTV and collateral posted |
+
+The tool names are shared with a hosted version in the works, which will add alerts and `submit_feedback`.
 
 ## From code
 
