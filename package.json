@@ -3,11 +3,14 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "sync": "sh build/sync.sh",
     "build": "node build/run.ts .rows",
     "test": "node --test test/*.test.ts",
-    "serve": "python3 -m http.server -d site 8787"
+    "serve": "python3 -m http.server -d site 8787",
+    "core": "cp pkg/src/core.js site/core.js"
   }
 }

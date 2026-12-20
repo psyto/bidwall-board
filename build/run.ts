@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { widthsFromRow, TOKENS, type Minute } from "./widths.ts";
-import { buildRow, toBars, type MorphoMarket, type Candle } from "./board.ts";
+import { buildRow, toBars, CRASH_DAY, type MorphoMarket, type Candle } from "./board.ts";
 import { episodes, refillsPerDay, DEFAULT_OPTS } from "./refill.ts";
 import { saleEvents, SALE_OPTS, type Sold } from "./sales.ts";
 
@@ -101,6 +101,7 @@ const board = {
     slowest: refill ? { ...refill.slowest, start: iso(refill.slowest.start), token: Object.keys(eps).find((k) => eps[k].includes(refill.slowest)) } : null,
     episodes: Object.fromEntries(Object.entries(eps).map(([k, es]) => [k, es.map((e) => ({ ...e, start: iso(e.start) }))])),
   },
+  crashDay: CRASH_DAY,
   sales,
   rows,
 };

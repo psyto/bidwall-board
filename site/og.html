@@ -6,48 +6,50 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=block" rel="stylesheet">
 <style>
-/* 1200×630, rendered by build/og.sh with headless Chrome into og.png. */
+/* 1200×630, rendered by build/og.sh with headless Chrome into og.png, from the same core.js the page runs. */
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
-body { background: #eef2f5; color: #13212e; font: 400 22px/1.4 "Archivo", sans-serif; padding: 56px 64px; display: flex; flex-direction: column; }
+body { background: #eef2f5; color: #13212e; font: 400 22px/1.4 "Archivo", sans-serif; padding: 52px 64px; display: flex; flex-direction: column; }
 .top { display: flex; justify-content: space-between; align-items: baseline; color: #5a6977; font-size: 22px; }
-.top b { color: #13212e; font-weight: 700; font-variation-settings: "wdth" 75; font-size: 28px; }
-h1 { font-weight: 650; font-variation-settings: "wdth" 78; font-size: 56px; line-height: 1.04; letter-spacing: -0.01em; margin: 30px 0 34px; max-width: 24ch; }
-.row { display: grid; grid-template-columns: 170px 1fr; column-gap: 24px; align-items: center; height: 92px; border-top: 1.5px solid #cdd5dd; }
-.tok { font-weight: 700; font-variation-settings: "wdth" 75; font-size: 38px; }
-.track { position: relative; height: 92px; }
-.bg { position: absolute; left: 0; right: 0; top: 40px; height: 14px; background: #dde4ea; border-radius: 7px; }
-.band { position: absolute; top: 35px; height: 24px; border-radius: 12px; background: linear-gradient(90deg, #cfe8dc, #2f8f6b); }
-.lltv { position: absolute; top: 18px; height: 58px; width: 4px; margin-left: -2px; background: #13212e; border-radius: 2px; }
-.lab { position: absolute; top: 32px; font-size: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #5a6977; background: #eef2f5; padding: 0 8px; margin-top: -4px; }
-.lab b { color: #13212e; font-weight: 700; font-variation-settings: "wdth" 80; font-size: 22px; }
-.m { position: absolute; top: -6px; transform: translateX(-50%); font-weight: 600; font-size: 19px; }
-.foot { margin-top: auto; color: #5a6977; font-size: 19px; }
+.top b { color: #13212e; font-weight: 700; font-variation-settings: "wdth" 75; font-size: 26px; }
+h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: 50px; line-height: 1.05; margin: 22px 0 18px; }
+.q { font-size: 25px; font-weight: 600; margin: 0; }
+.ans { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; }
+.big { font-weight: 750; font-variation-settings: "wdth" 70; font-size: 150px; line-height: .9; letter-spacing: -0.02em; }
+.ans span { color: #5a6977; font-size: 24px; max-width: 26ch; }
+.ans span b { color: #13212e; }
+.track { position: relative; height: 34px; }
+.z { position: absolute; top: 6px; height: 26px; }
+.g { background: #2f8f6b; border-radius: 6px 0 0 6px; }
+.o { background: #c26b12; }
+.r { background: #b42318; border-radius: 0 6px 6px 0; }
+.past { position: absolute; top: 0; height: 38px; width: 3px; margin-left: -1.5px; background: #13212e; }
+.axis { display: flex; justify-content: space-between; color: #5a6977; font-size: 18px; margin-top: 8px; }
+.foot { margin-top: auto; color: #5a6977; font-size: 20px; }
 </style>
 </head>
 <body>
 <div class="top"><b>bidwall board</b><span id="when"></span></div>
-<h1 id="h"></h1>
-<div id="rows"></div>
-<div class="foot">The LTV the exit supports, from bids coming back once a day to as fast as measured. psyto.github.io/bidwall-board</div>
+<h1>Live liquidation risk for Morpho lenders on HyperEVM</h1>
+<p class="q">How far can HYPE fall before USDC lent against WHYPE starts losing money?</p>
+<div class="ans"><div class="big" id="n">…</div><span id="t"></span></div>
+<div class="track" id="tr"></div>
+<div class="axis"><span>today</span><span>−10%</span><span>−20%</span><span>−30%</span><span>−40%</span><span>−50%</span><span>−60%</span></div>
+<div class="foot">Live data for your code or AI agent: npx -y bidwall-board · psyto.github.io/bidwall-board</div>
 <script type="module">
+import { snapshot } from "./core.js";
 const b = await (await fetch("board.json")).json();
-const pct = (x) => `${(x * 100).toFixed(1)}%`;
-const pct0 = (x) => { const p = x * 100; return Math.abs(p - Math.round(p)) < 1e-9 ? `${Math.round(p)}%` : `${p.toFixed(1)}%`; };
-const X = (v) => `${((Math.min(1, Math.max(0.5, v)) - 0.5) / 0.5) * 100}%`;
-const W = b.rows.find((r) => r.token === "WHYPE");
-document.getElementById("when").textContent = `Updated ${new Date(b.builtAt).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" })}`;
-document.getElementById("h").textContent = `Morpho lends ${pct0(W.morpho.largest.lltv)} against WHYPE. The exit supports ${pct(W.ltv.thinnest[0].ltv)} to ${pct(W.ltv.measured.ltv)}.`;
-for (const r of b.rows.filter((r) => r.ltv?.measured && r.morpho.largest && r.morpho.capUsd >= 1e6)) {
-  const lo = Math.min(r.ltv.thinnest[0].ltv, r.ltv.measured.ltv), hi = Math.max(r.ltv.thinnest[0].ltv, r.ltv.measured.ltv), m = r.morpho.largest.lltv;
-  const row = document.createElement("div");
-  row.className = "row";
-  row.innerHTML = `<div class="tok">${r.token}</div><div class="track"><div class="bg"></div>
-    <div class="band" style="left:${X(lo)};width:calc(${X(hi)} - ${X(lo)})"></div>
-    <div class="lltv" style="left:${X(m)}"></div><div class="m" style="left:${X(m)}">Morpho ${pct0(m)}</div>
-    <div class="lab" style="left:calc(${X(hi)} + 14px)"><b>${pct(lo)}</b> to <b>${pct(hi)}</b></div></div>`;
-  document.getElementById("rows").append(row);
-}
+const s = await snapshot("WHYPE", { b });
+const MAX = 60, X = (v) => `${(Math.min(v, MAX) / MAX) * 100}%`;
+const c = s.cliffPct ?? MAX, l = s.lossStartsPct ?? MAX, o = Math.min(c, l);
+document.getElementById("when").textContent = new Date(s.at).toLocaleString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " UTC";
+document.getElementById("n").textContent = s.lossStartsPct === null ? "90%+" : `−${s.lossStartsPct}%`;
+document.getElementById("t").innerHTML = `at HYPE $${s.price.toFixed(2)}. Worst day so far: <b>−${s.worstFalls.day.fallPct}%</b>. Bids stop keeping up from <b>−${o}%</b>.`;
+const tr = document.getElementById("tr");
+tr.innerHTML = `<div class="z g" style="left:0;width:${X(o)}"></div>` +
+  (l > o ? `<div class="z o" style="left:${X(o)};width:calc(${X(l)} - ${X(o)})"></div>` : "") +
+  (l < MAX ? `<div class="z r" style="left:${X(l)};width:calc(100% - ${X(l)})"></div>` : "") +
+  [s.worstFalls.day.fallPct, s.worstFalls.week.fallPct].map((v) => `<div class="past" style="left:${X(v)}"></div>`).join("");
 document.body.dataset.ready = "1";
 </script>
 </body>

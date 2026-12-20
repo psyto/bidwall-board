@@ -72,6 +72,7 @@ export type Row = {
     latest: { at: string; combined: number; book: number | null; dex2: number; book2: number } | null;
     thinnest: { at: string; combined: number; book: number | null; dex2: number; book2: number } | null;
     median: number | null;
+    bookMedian: number | null; // HyperCore's book within 2% alone, median minute (for "thinner than usual" on the page)
     bookThinnest: number | null; // the 5% book alone, thinnest minute
   };
   ltv: {
@@ -79,11 +80,19 @@ export type Row = {
     latest: Lend[];
     bookOnlyThinnest: Lend[]; // the spot book alone (what a contract reading only HyperCore sees)
     measured: Lend | null; // combined width at its thinnest minute, at the measured refill rate
+    crashDay: Lend | null; // the same, at the refill rate of the 2025-10-10 crash (CRASH_DAY)
   } | null;
   gap: number | null; // ltv.thinnest at 1 refill a day minus the largest market's LLTV
   gapMeasured: number | null; // the same at the measured refill rate
   series: [string, number][]; // combined width per minute, for the chart
 };
+
+/**
+ * How fast books came back on the 2025-10-10 crash: 90% of the pre-crash depth within 2% took 7.7 h on
+ * HYPE's perp book and 11.5 h on BTC's (Hyperliquid's own S3 archive holds perp books only; spot books are sold by Tardis and 0xArchive, not used yet).
+ * Rounded down to whole refills a day. No figure for ETH yet.
+ */
+export const CRASH_DAY = { date: "2025-10-10", hoursBack: { WHYPE: 7.7, UBTC: 11.5 }, refills: { WHYPE: 3, UBTC: 2 } as Partial<Record<Token, number>> };
 
 export function buildRow(
   token: Token,
@@ -140,6 +149,7 @@ export function buildRow(
         latest: [1, 24].map((k) => lend(capUsd, latest!.combined, k, bars5m, daily)),
         bookOnlyThinnest: [1, 24].map((k) => lend(capUsd, bookThinnest!, k, bars5m, daily)),
         measured: measuredRefills === null ? null : lend(capUsd, thinnest!.combined, measuredRefills, bars5m, daily),
+        crashDay: CRASH_DAY.refills[token] === undefined ? null : lend(capUsd, thinnest!.combined, CRASH_DAY.refills[token]!, bars5m, daily),
       }
     : null;
   const largest = mine.length ? strip(mine[0]) : null;
@@ -153,6 +163,7 @@ export function buildRow(
       latest: pick(latest),
       thinnest: pick(thinnest),
       median: usable.length ? median(usable.map((w) => w.combined)) : null,
+      bookMedian: usable.length ? median(usable.map((w) => w.book2)) : null,
       bookThinnest,
     },
     ltv,

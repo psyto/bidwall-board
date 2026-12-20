@@ -9,6 +9,6 @@ SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 sleep 1
 "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
-  --window-size=1200,630 --virtual-time-budget=8000 \
+  --window-size=1200,630 --virtual-time-budget=30000 \
   --screenshot="$PWD/site/og.png" "http://localhost:$PORT/og.html" >/dev/null 2>&1
 ls -l site/og.png
