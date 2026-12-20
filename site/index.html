@@ -76,6 +76,10 @@ h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(30px
 .track .lab.high { top: 46px; color: var(--ink); }
 .track .lab.m { top: -12px; transform: translateX(-50%); font-weight: 600; }
 .rrow.faint .band { opacity: .55; }
+.readout { display: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.readout b { color: var(--ink); font-weight: 700; }
+.scale .ticks span:first-child { transform: none; }
+.scale .ticks span:last-child { transform: translateX(-100%); }
 .legend { display: grid; grid-template-columns: 150px 1fr; column-gap: 20px; color: var(--muted); font-size: 14px; margin-top: 12px; }
 .legend p { margin: 0; max-width: 70ch; }
 .key { display: inline-block; vertical-align: middle; }
@@ -135,6 +139,9 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
   .scale, .rrow, .legend { grid-template-columns: 1fr; }
   .scale .label { display: none; }
   .rrow { row-gap: 10px; }
+  .track { height: 48px; }
+  .track .lab.low, .track .lab.high { display: none; }
+  .readout { display: block; }
   .legend > :first-child { display: none; }
   .facts { grid-template-columns: 1fr; }
   .fact, .fact + .fact { padding: 14px 0; border-left: 0; border-top: 1px solid var(--rule); }
@@ -283,7 +290,9 @@ for (const r of b.rows) {
     tr.append(lab("low", `${X(hi)}`, `${pct(lo)} to ${pct(hi)}`, ""));
   }
   tr.append(el("div", { class: "lab m", style: `left:${X(m)}` }, `Morpho ${pct0(m)}`));
-  row.append(who, tr);
+  const ro = el("div", { class: "readout" });
+  ro.innerHTML = `Exit supports <b>${pct(lo)}</b> (bids back once a day) to <b>${pct(hi)}</b> (as measured)`;
+  row.append(who, tr, ro);
   $("#rows").append(row);
 }
 requestAnimationFrame(() => requestAnimationFrame(() => $("#ruler").classList.remove("pre")));
