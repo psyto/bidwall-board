@@ -72,6 +72,7 @@ export type Row = {
     latest: { at: string; combined: number; book: number | null; dex2: number; book2: number } | null;
     thinnest: { at: string; combined: number; book: number | null; dex2: number; book2: number } | null;
     median: number | null;
+    bookMedian: number | null; // HyperCore's book within 2% alone, median minute (for "thinner than usual" on the page)
     bookThinnest: number | null; // the 5% book alone, thinnest minute
   };
   ltv: {
@@ -162,6 +163,7 @@ export function buildRow(
       latest: pick(latest),
       thinnest: pick(thinnest),
       median: usable.length ? median(usable.map((w) => w.combined)) : null,
+      bookMedian: usable.length ? median(usable.map((w) => w.book2)) : null,
       bookThinnest,
     },
     ltv,
