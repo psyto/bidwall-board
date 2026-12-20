@@ -89,7 +89,7 @@ export type Row = {
 
 /**
  * How fast books came back on the 2025-10-10 crash: 90% of the pre-crash depth within 2% took 7.7 h on
- * HYPE's perp book and 11.5 h on BTC's (Hyperliquid's archived perp books; spot books are not archived).
+ * HYPE's perp book and 11.5 h on BTC's (Hyperliquid's own S3 archive holds perp books only; spot books are sold by Tardis and 0xArchive, not used yet).
  * Rounded down to whole refills a day. No figure for ETH yet.
  */
 export const CRASH_DAY = { date: "2025-10-10", hoursBack: { WHYPE: 7.7, UBTC: 11.5 }, refills: { WHYPE: 3, UBTC: 2 } as Partial<Record<Token, number>> };

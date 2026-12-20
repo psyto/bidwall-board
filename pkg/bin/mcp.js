@@ -67,7 +67,7 @@ server.registerTool(
   {
     title: "What the board has recorded",
     description:
-      "The board's daily build: for each collateral, Morpho's markets and LLTVs, the thinnest minute of exit depth so far, the LTV that exit supports at once-a-day, crash-day and measured refill rates, plus every refill episode and every large sale seen. Recorded every minute since 2026-12-19; HyperCore spot books are not archived anywhere else.",
+      "The board's daily build: for each collateral, Morpho's markets and LLTVs, the thinnest minute of exit depth so far, the LTV that exit supports at once-a-day, crash-day and measured refill rates, plus every refill episode and every large sale seen. Recorded every minute since 2026-12-19, with KyberSwap's quotes for selling fixed sizes on HyperEVM, which cannot be rebuilt afterwards.",
     inputSchema: {},
   },
   async () => {
