@@ -97,6 +97,13 @@ This board measures the exit every minute (HyperCore's spot book and HyperEVM's 
 <tbody></tbody>
 </table></div>
 
+<h2>After a sale</h2>
+<p class="lede" id="sales-lede"></p>
+<div class="card"><table id="sales">
+<thead><tr><th>Book</th><th>Sold in the minute</th><th>Share of the bids<br>within 2%</th><th>Bids before<br>(usual)</th><th>Next reading</th><th>Lowest</th><th>Back to 90% of the lower<br>of before and usual</th></tr></thead>
+<tbody></tbody>
+</table></div>
+
 <h2>Exit width, minute by minute</h2>
 <div class="charts" id="charts"></div>
 
@@ -111,7 +118,7 @@ This board measures the exit every minute (HyperCore's spot book and HyperEVM's 
 <h2>What this does not say</h2>
 <ul>
 <li>Morpho's LLTV is a liquidation threshold with its own incentive; the number here is a borrow limit. They point the same way, but are not one-for-one.</li>
-<li>The refill rate is measured on bids that were pulled and put back, not on bids eaten by a sale: so far the price did not move while the depth fell. Whether bids come back as fast after a liquidation sells into them, and whether DEX pools refill at the same pace, is not measured. Readings are a minute apart, so anything faster than a minute shows as a minute.</li>
+<li>The refill rate in the table comes from bids that were pulled and put back, which so far is the slower case: after every sale of a tenth or more of the bids, they were back within minutes. But the largest sale seen was 38% of the bids within 2%; a liquidation of a whole Morpho cap would be many times the book, and how the bids behave then is not measured. DEX pools' refill is not measured. Readings are a minute apart, so anything faster than a minute shows as a minute.</li>
 <li>Book widths are snapshots and DEX widths are quotes, not fills. Neither counts hedging on the perp book, which would widen the exit.</li>
 <li>For UETH the cap is small, so almost any exit covers it; the row says little.</li>
 <li>The window is short: it starts when recording started. The thinnest minute so far is not the thinnest minute there will be.</li>
@@ -189,6 +196,29 @@ for (const [tok, es] of Object.entries(rf?.episodes ?? {})) {
     eb.append(tr);
   }
 }
+
+const sa = b.sales;
+const sb = $("#sales tbody");
+if (sa) {
+  const all = Object.entries(sa.events).flatMap(([tok, es]) => es.map((e) => ({ tok, ...e })));
+  all.sort((x, y) => y.share - x.share);
+  const backs = all.filter((e) => !e.censored).map((e) => e.minutesBack);
+  const open = all.filter((e) => e.censored).length;
+  const biggest = all[0];
+  $("#sales-lede").textContent = all.length
+    ? `Sales by takers from Hyperliquid's public fill archive (${sa.hours} hours read), each put between the minute readings around it. ` +
+      `${all.length} sales took a tenth or more of the bids within 2% in a minute; the largest, ${usd(biggest.sold)} of ${biggest.tok}, was ${Math.round(biggest.share * 100)}% of them. ` +
+      (backs.length ? `After every one, the bids were back to 90% of their depth (before the sale or usual, whichever was lower) within ${Math.round(Math.max(...backs))} minutes` : "") +
+      (open ? `; ${open} not yet back.` : ".") +
+      ` That is far faster than after the pulled bids above, so the table keeps the slower rate.`
+    : `No sale took a tenth of the bids within 2% in a minute in the ${sa.hours} hours read.`;
+  for (const e of all) {
+    const tr = el("tr");
+    const book = b.rows.find((r) => r.token === e.tok)?.book ?? e.tok;
+    for (const [v, cls] of [[book, "tok"], [`${usd(e.sold)}, ${utc(e.at).slice(5)}`], [`${Math.round(e.share * 100)}%`], [`${usd(e.before)} (${usd(e.usual)})`], [usd(e.after)], [usd(e.low)], [e.censored ? "not yet" : e.minutesBack <= 1.05 ? "by the next reading" : `${Math.round(e.minutesBack)} min`]]) tr.append(el("td", cls ? { class: cls } : {}, v));
+    sb.append(tr);
+  }
+} else $("#sales-lede").textContent = "The fill archive has not been read yet.";
 
 // One chart per token, one series each: combined exit width over time, the thinnest minute marked.
 const W = 300, H = 140, L = 44, R = 8, T = 8, B = 20;
