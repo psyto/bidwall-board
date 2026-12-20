@@ -60,12 +60,12 @@ h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(30px
 .ruler { margin: 0 0 8px; }
 .scale, .rrow { display: grid; grid-template-columns: 150px 1fr; column-gap: 20px; align-items: center; }
 .scale .ticks { position: relative; height: 22px; }
-.scale .ticks span { position: absolute; transform: translateX(-50%); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.scale .ticks span { white-space: nowrap; position: absolute; transform: translateX(-50%); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rrow { padding: 18px 0; border-top: 1px solid var(--rule); }
 .rrow:last-child { border-bottom: 1px solid var(--rule); }
 .who .tok { display: block; font-weight: 700; font-variation-settings: "wdth" 75; font-size: 28px; line-height: 1; }
 .who .posted { display: block; color: var(--muted); font-size: 13px; margin-top: 6px; }
-.track { position: relative; height: 64px; }
+.track { position: relative; height: 56px; }
 .track .bg { position: absolute; left: 0; right: 0; top: 26px; height: 12px; background: var(--track); border-radius: 6px; }
 .track .grid { position: absolute; top: 18px; height: 28px; width: 1px; background: var(--rule); }
 .track .band { position: absolute; top: 22px; height: 20px; border-radius: 10px; background: linear-gradient(90deg, var(--band-soft), var(--band)); }
@@ -76,7 +76,25 @@ h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(30px
 .track .lab.high { top: 46px; color: var(--ink); }
 .track .lab.m { top: -12px; transform: translateX(-50%); font-weight: 600; }
 .rrow.faint .band { opacity: .55; }
-.readout { display: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sell .srow { display: grid; grid-template-columns: 150px 1fr; column-gap: 20px; align-items: start; padding: 16px 0; border-top: 1px solid var(--rule); }
+.sell .srow:last-of-type { border-bottom: 1px solid var(--rule); }
+.srow .who b { display: block; font-size: 17px; font-weight: 650; }
+.srow .who span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.stl { position: relative; height: 26px; }
+.stl .blk { position: absolute; top: 2px; height: 22px; background: var(--band); border-radius: 3px; }
+.stl .blk.part { opacity: .55; }
+.send { margin-top: 6px; font-size: 15px; color: var(--muted); }
+.send b { color: var(--ink); font-weight: 700; font-variation-settings: "wdth" 80; font-size: 22px; margin-right: 6px; }
+.sell .note { color: var(--muted); font-size: 14px; max-width: 72ch; margin: 12px 0 0; }
+.why { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--ink); }
+.why div { padding: 16px 20px 16px 0; }
+.why div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
+.why h3 { margin: 0 0 6px; font-size: 17px; }
+.why p { margin: 0; color: var(--muted); font-size: 15px; max-width: 36ch; }
+.track .dot { position: absolute; top: 25px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); }
+.key.dot { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--ink); background: var(--paper); margin: 0 2px; }
+.rrow .readout { grid-column: 2; }
+.readout { display: block; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .readout b { color: var(--ink); font-weight: 700; }
 .scale .ticks span:first-child { transform: none; }
 .scale .ticks span:last-child { transform: translateX(-100%); }
@@ -139,11 +157,13 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
   .scale, .rrow, .legend { grid-template-columns: 1fr; }
   .scale .label { display: none; }
   .rrow { row-gap: 10px; }
+  .rrow .readout { grid-column: 1; }
   .track { height: 48px; }
-  .track .lab.low, .track .lab.high { display: none; }
-  .readout { display: block; }
   .legend > :first-child { display: none; }
-  .facts { grid-template-columns: 1fr; }
+  .facts, .why { grid-template-columns: 1fr; }
+  .why div, .why div + div { padding: 14px 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .why div:first-child { border-top: 0; }
+  .sell .srow { grid-template-columns: 1fr; row-gap: 8px; }
   .fact, .fact + .fact { padding: 14px 0; border-left: 0; border-top: 1px solid var(--rule); }
   .fact:first-child { border-top: 0; }
   .trow { grid-template-columns: 1fr 1fr; row-gap: 12px; }
@@ -164,13 +184,28 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
   <span class="updated" id="updated">Loading</span>
 </header>
 
-<h1 id="headline">Morpho lends 77% against WHYPE. Whether the exit backs that depends on how fast bids come back.</h1>
-<p class="lede" id="lede">Every minute we measure how much of each collateral could be sold within 2% on HyperCore's book and HyperEVM's DEXes, and turn the thinnest minute into the loan-to-value it can carry.</p>
+<h1 id="headline">How much of the WHYPE behind Morpho's USDC loans could actually be sold, and how fast.</h1>
+<p class="lede" id="lede">Measured every minute on HyperCore's book and HyperEVM's DEXes.</p>
+
+<section class="sell" id="sell" aria-label="How long selling all of it takes">
+  <div class="scale" aria-hidden="true"><span class="label"></span><div class="ticks" id="sticks"></div></div>
+  <div id="srows"></div>
+  <p class="note" id="snote"></p>
+</section>
+
+<h2>Why it matters if you supply USDC</h2>
+<div class="why">
+  <div><h3>A loan goes underwater</h3><p>When WHYPE falls far enough, the loan is liquidated: the borrower's WHYPE is sold to repay the USDC you supplied.</p></div>
+  <div><h3>Only the bids near the price take it</h3><p id="why2">A limited amount sells within 2% at a time. Selling more at once means selling lower.</p></div>
+  <div><h3>What the sale doesn't cover, suppliers lose</h3><p>While the rest waits for buyers, the price can keep falling. A shortfall in a Morpho market is taken from that market's suppliers.</p></div>
+</div>
+
+<h2>The LTV that exit supports</h2>
 
 <section class="ruler pre" id="ruler" aria-label="Loan-to-value each exit supports, against Morpho's LLTV">
   <div class="scale" aria-hidden="true"><span class="label"></span><div class="ticks" id="ticks"></div></div>
   <div id="rows"></div>
-  <div class="legend"><span></span><p><span class="key band"></span> the LTV the exit supports: from bids coming back once a day (left end) to as fast as measured (right end). <span class="key lltv"></span> Morpho's largest market for that collateral.</p></div>
+  <div class="legend"><span></span><p><span class="key band"></span> the LTV the exit supports, from bids coming back once a day (left end) to today's pace (right end). <span class="key dot"></span> at the pace of the 2025-10-10 crash. <span class="key lltv"></span> Morpho's largest market for that collateral.</p></div>
 </section>
 
 <h2>The last 24 hours</h2>
@@ -243,22 +278,37 @@ $("#updated").textContent = `Updated ${when(b.builtAt)}`;
 $("#sv").textContent = b.sellable;
 const W = b.rows.find((r) => r.token === "WHYPE");
 
-// Headline options (draft): the words are the author's choice.
-const H = {
-  a: [`Morpho lends ${pct0(W.morpho.largest.lltv)} against WHYPE. Whether the exit backs that depends on how fast bids come back.`,
-      `Every minute we measure how much of each collateral could be sold within 2% on HyperCore's book and HyperEVM's DEXes, and turn the thinnest minute into the loan-to-value it can carry.`],
-  b: [`How much of your HyperEVM collateral could actually be sold?`,
-      `Lenders set loan-to-value from price swings. This board sets it from the bids: measured every minute on HyperCore and HyperEVM, against what Morpho markets allow.`],
-  c: [`WHYPE's exit supports ${pct(W.ltv.thinnest[0].ltv)} to ${pct(W.ltv.measured.ltv)}. Morpho allows ${pct0(W.morpho.largest.lltv)}.`,
-      `The range is how fast bids come back after they thin: once a day at the low end, as fast as measured at the high end. Measured every minute since ${when(b.from)}.`],
-};
-const setH = (k) => {
-  $("#headline").textContent = H[k][0];
-  $("#lede").textContent = H[k][1];
-  document.querySelectorAll(".draft button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.h === k)));
-};
-document.querySelectorAll(".draft button").forEach((x) => x.addEventListener("click", () => setH(x.dataset.h)));
-setH(new URLSearchParams(location.search).get("h") ?? "c");
+// The headline and the sale timeline, for WHYPE: the collateral with the most posted.
+const days = (d) => d >= 1 ? `${d.toFixed(1)} days` : `${Math.round(d * 24)} hours`;
+const every = (k) => { const m = 1440 / k; return m >= 120 ? `${+(m / 60).toFixed(1)} h` : `${Math.round(m)} min`; };
+{
+  const cap = W.morpho.capUsd, w = W.width.thinnest.combined, now = W.ltv.measured, crash = W.ltv.crashDay;
+  $("#headline").textContent = `${usd(cap)} of WHYPE backs USDC loans on Morpho. About ${usd(w)} of it can be sold at a time.`;
+  $("#lede").textContent = `That is what sells without the price falling more than 2%. The rest waits for buyers to come back: ${days(now.days)} at today's pace${crash ? `, ${days(crash.days)} at the pace of the ${b.crashDay.date} crash` : ""}. The longer it waits, the further the price can fall before the loans are repaid.`;
+  $("#why2").textContent = `About ${usd(w)} of WHYPE sells within 2% at a time, about $1 in every $${Math.round(cap / w)} posted. Selling more at once means selling lower.`;
+  const scen = [[`Today's pace`, `bids back every ${every(now.refills)}`, now], ...(crash ? [[`Crash-day pace`, `${b.crashDay.date}: bids back every ${every(crash.refills)}`, crash]] : [])];
+  const maxD = Math.max(...scen.map((x) => x[2].days));
+  const span = Math.max(1, Math.ceil(maxD));
+  const SX = (d) => `${(d / span) * 100}%`;
+  for (let d = 0; d <= span; d++) $("#sticks").append(el("span", { style: `left:${SX(d)}` }, d === 0 ? "now" : `${d} day${d > 1 ? "s" : ""}`));
+  for (const [name, sub, L] of scen) {
+    const row = el("div", { class: "srow" });
+    const who = el("div", { class: "who" }); who.append(el("b", {}, name), el("span", {}, sub));
+    const right = el("div");
+    const tl = el("div", { class: "stl", role: "img", "aria-label": `${name}: all ${usd(cap)} sold in ${days(L.days)}, ${usd(w)} each time the bids come back` });
+    const n = cap / w, step = 1 / L.refills;
+    for (let i = 0; i < Math.ceil(n); i++) {
+      const frac = Math.min(1, n - i);
+      const x0 = i * step, x1 = x0 + step * frac;
+      tl.append(el("div", { class: "blk" + (frac < 1 ? " part" : ""), style: `left:${SX(x0)};width:calc(${SX(x1 - x0)} - 2px)`, title: `${usd(w * frac)} sold, ${days(x0)} in` }));
+    }
+    const end = el("div", { class: "send" }); end.append(el("b", {}, days(L.days)), document.createTextNode(`to sell all ${usd(cap)}`));
+    right.append(tl, end);
+    row.append(who, right);
+    $("#srows").append(row);
+  }
+  $("#snote").textContent = `Each block is ${usd(w)}: what WHYPE's bids within 2% took at their thinnest minute so far (${usd(W.width.thinnest.book2)} on HyperCore's book, ${usd(W.width.thinnest.dex2)} on HyperEVM's DEXes). Between blocks, the sale waits for the bids to come back. Crash-day pace: on ${b.crashDay.date}, HYPE's perp book took ${b.crashDay.hoursBack.WHYPE} hours to come back to 90%.`;
+}
 
 // The ruler: 50% to 100%.
 const LO = 0.5, HI = 1.0;
@@ -278,17 +328,10 @@ for (const r of b.rows) {
   for (let v = 0.6; v < 0.95; v += 0.1) tr.append(el("div", { class: "grid", style: `left:${X(v)}` }));
   tr.append(el("div", { class: "band", style: `left:${X(lo)};width:calc(${X(hi)} - ${X(lo)})`, title: `${pct(lo)} if bids come back once a day; ${pct(hi)} at the measured rate` }));
   tr.append(el("div", { class: "lltv", style: `left:${X(m)}`, title: `Morpho's largest market: ${pct(m)}` }));
-  const lab = (cls, x, big, small) => { const d = el("div", { class: "lab " + cls, style: `left:${x}` }); d.append(el("b", {}, big)); if (small) d.append(document.createTextNode(" " + small)); return d; };
-  if (hi - lo >= 0.08 && hi < 0.9) {
-    tr.append(lab("low", `calc(${X(lo)} - 6px)`, pct(lo), "once a day"));
-    tr.append(lab("high", `calc(${X(hi)} + 6px)`, pct(hi), "as measured"));
-  } else {
-    // A narrow band or one near the right edge: one label, ending at the band's right end.
-    tr.append(lab("low", `${X(hi)}`, `${pct(lo)} to ${pct(hi)}`, ""));
-  }
+  if (r.ltv.crashDay) tr.append(el("div", { class: "dot", style: `left:${X(r.ltv.crashDay.ltv)}`, title: `${pct(r.ltv.crashDay.ltv)} at the pace of the ${b.crashDay.date} crash` }));
   tr.append(el("div", { class: "lab m", style: `left:${X(m)}` }, `Morpho ${pct0(m)}`));
   const ro = el("div", { class: "readout" });
-  ro.innerHTML = `Exit supports <b>${pct(lo)}</b> (bids back once a day) to <b>${pct(hi)}</b> (as measured)`;
+  ro.innerHTML = `Supports <b>${pct(lo)}</b> if bids come back once a day, ${r.ltv.crashDay ? `<b>${pct(r.ltv.crashDay.ltv)}</b> at the crash-day pace, ` : ""}<b>${pct(hi)}</b> at today's pace. Morpho allows <b>${pct0(m)}</b>.`;
   row.append(who, tr, ro);
   $("#rows").append(row);
 }
@@ -324,7 +367,8 @@ for (const r of b.rows) {
   cell("Exit, thinnest minute", t ? usd(t.combined) : "–", t ? `book ${usd(t.book2)}, DEX ${usd(t.dex2)}` : "");
   cell("Median exit", r.width.median ? usd(r.width.median) : "–", "book + DEX within 2%");
   const m = r.ltv?.measured;
-  cell("Time to sell the cap", m ? dur(m.days) : "–", m ? `at ${b.refill.refillsPerDay.toFixed(1)} refills a day` : "");
+  const cd = r.ltv?.crashDay;
+  cell("Time to sell all of it", m ? dur(m.days) : "–", m ? (cd ? `${dur(cd.days)} at the crash-day pace` : "no crash-day figure yet") : "");
   $("#tokens").append(row);
 }
 

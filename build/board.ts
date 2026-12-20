@@ -79,11 +79,19 @@ export type Row = {
     latest: Lend[];
     bookOnlyThinnest: Lend[]; // the spot book alone (what a contract reading only HyperCore sees)
     measured: Lend | null; // combined width at its thinnest minute, at the measured refill rate
+    crashDay: Lend | null; // the same, at the refill rate of the 2025-10-10 crash (CRASH_DAY)
   } | null;
   gap: number | null; // ltv.thinnest at 1 refill a day minus the largest market's LLTV
   gapMeasured: number | null; // the same at the measured refill rate
   series: [string, number][]; // combined width per minute, for the chart
 };
+
+/**
+ * How fast books came back on the 2025-10-10 crash: 90% of the pre-crash depth within 2% took 7.7 h on
+ * HYPE's perp book and 11.5 h on BTC's (Hyperliquid's archived perp books; spot books are not archived).
+ * Rounded down to whole refills a day. No figure for ETH yet.
+ */
+export const CRASH_DAY = { date: "2025-10-10", hoursBack: { WHYPE: 7.7, UBTC: 11.5 }, refills: { WHYPE: 3, UBTC: 2 } as Partial<Record<Token, number>> };
 
 export function buildRow(
   token: Token,
@@ -140,6 +148,7 @@ export function buildRow(
         latest: [1, 24].map((k) => lend(capUsd, latest!.combined, k, bars5m, daily)),
         bookOnlyThinnest: [1, 24].map((k) => lend(capUsd, bookThinnest!, k, bars5m, daily)),
         measured: measuredRefills === null ? null : lend(capUsd, thinnest!.combined, measuredRefills, bars5m, daily),
+        crashDay: CRASH_DAY.refills[token] === undefined ? null : lend(capUsd, thinnest!.combined, CRASH_DAY.refills[token]!, bars5m, daily),
       }
     : null;
   const largest = mine.length ? strip(mine[0]) : null;
