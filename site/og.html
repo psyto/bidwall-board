@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>bidwall board preview image</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=block" rel="stylesheet">
+<style>
+/* 1200×630, rendered by build/og.sh with headless Chrome into og.png. */
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body { background: #eef2f5; color: #13212e; font: 400 22px/1.4 "Archivo", sans-serif; padding: 56px 64px; display: flex; flex-direction: column; }
+.top { display: flex; justify-content: space-between; align-items: baseline; color: #5a6977; font-size: 22px; }
+.top b { color: #13212e; font-weight: 700; font-variation-settings: "wdth" 75; font-size: 28px; }
+h1 { font-weight: 650; font-variation-settings: "wdth" 78; font-size: 56px; line-height: 1.04; letter-spacing: -0.01em; margin: 30px 0 34px; max-width: 24ch; }
+.row { display: grid; grid-template-columns: 170px 1fr; column-gap: 24px; align-items: center; height: 92px; border-top: 1.5px solid #cdd5dd; }
+.tok { font-weight: 700; font-variation-settings: "wdth" 75; font-size: 38px; }
+.track { position: relative; height: 92px; }
+.bg { position: absolute; left: 0; right: 0; top: 40px; height: 14px; background: #dde4ea; border-radius: 7px; }
+.band { position: absolute; top: 35px; height: 24px; border-radius: 12px; background: linear-gradient(90deg, #cfe8dc, #2f8f6b); }
+.lltv { position: absolute; top: 18px; height: 58px; width: 4px; margin-left: -2px; background: #13212e; border-radius: 2px; }
+.lab { position: absolute; top: 32px; font-size: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #5a6977; background: #eef2f5; padding: 0 8px; margin-top: -4px; }
+.lab b { color: #13212e; font-weight: 700; font-variation-settings: "wdth" 80; font-size: 22px; }
+.m { position: absolute; top: -6px; transform: translateX(-50%); font-weight: 600; font-size: 19px; }
+.foot { margin-top: auto; color: #5a6977; font-size: 19px; }
+</style>
+</head>
+<body>
+<div class="top"><b>bidwall board</b><span id="when"></span></div>
+<h1 id="h"></h1>
+<div id="rows"></div>
+<div class="foot">The LTV the exit supports, from bids coming back once a day to as fast as measured. psyto.github.io/bidwall-board</div>
+<script type="module">
+const b = await (await fetch("board.json")).json();
+const pct = (x) => `${(x * 100).toFixed(1)}%`;
+const pct0 = (x) => { const p = x * 100; return Math.abs(p - Math.round(p)) < 1e-9 ? `${Math.round(p)}%` : `${p.toFixed(1)}%`; };
+const X = (v) => `${((Math.min(1, Math.max(0.5, v)) - 0.5) / 0.5) * 100}%`;
+const W = b.rows.find((r) => r.token === "WHYPE");
+document.getElementById("when").textContent = `Updated ${new Date(b.builtAt).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" })}`;
+document.getElementById("h").textContent = `Morpho lends ${pct0(W.morpho.largest.lltv)} against WHYPE. The exit supports ${pct(W.ltv.thinnest[0].ltv)} to ${pct(W.ltv.measured.ltv)}.`;
+for (const r of b.rows.filter((r) => r.ltv?.measured && r.morpho.largest && r.morpho.capUsd >= 1e6)) {
+  const lo = Math.min(r.ltv.thinnest[0].ltv, r.ltv.measured.ltv), hi = Math.max(r.ltv.thinnest[0].ltv, r.ltv.measured.ltv), m = r.morpho.largest.lltv;
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = `<div class="tok">${r.token}</div><div class="track"><div class="bg"></div>
+    <div class="band" style="left:${X(lo)};width:calc(${X(hi)} - ${X(lo)})"></div>
+    <div class="lltv" style="left:${X(m)}"></div><div class="m" style="left:${X(m)}">Morpho ${pct0(m)}</div>
+    <div class="lab" style="left:calc(${X(hi)} + 14px)"><b>${pct(lo)}</b> to <b>${pct(hi)}</b></div></div>`;
+  document.getElementById("rows").append(row);
+}
+document.body.dataset.ready = "1";
+</script>
+</body>
+</html>
