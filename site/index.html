@@ -95,6 +95,16 @@ h1 { font-weight: 650; font-variation-settings: "wdth" 80; font-size: clamp(30px
 .maxis { position: relative; height: 18px; font-size: 12px; color: var(--muted); }
 .maxis span { position: absolute; transform: translateX(-50%); }
 @media (max-width: 720px) { .mtrack .zl { max-width: 34%; font-size: 12px; } .mtrack .pl { font-size: 11px; } }
+/* use this data */
+.use .usel { color: var(--muted); max-width: 72ch; }
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; border-top: 2px solid var(--ink); padding-top: 14px; }
+.ways h3 { margin: 0 0 6px; font-size: 17px; }
+.ways p { margin: 0 0 8px; color: var(--muted); font-size: 15px; }
+pre { margin: 0 0 8px; padding: 10px 12px; background: var(--track); border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.45; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .92em; }
+.samp { margin-top: 16px; }
+.samp pre { max-height: 420px; }
+@media (max-width: 720px) { .ways { grid-template-columns: 1fr; } }
 /* live */
 .status { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--track); margin: 0 0 10px; }
 .status .ic { width: 10px; height: 10px; border-radius: 50%; background: var(--band); }
@@ -239,6 +249,33 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
 </div>
 <p class="asof" id="live-err" hidden></p>
 
+<section class="use" id="use">
+  <h2>Use this data</h2>
+  <p class="usel">Every number above comes from public APIs and a minute-by-minute record of HyperCore's spot books that exists nowhere else: Hyperliquid does not archive them. Take it into your own tools or your AI agent.</p>
+  <div class="ways">
+    <div>
+      <h3>Ask your AI agent</h3>
+      <p>An MCP server with four tools: <code>danger_line</code>, <code>liquidation_ladder</code>, <code>exit_depth_now</code>, <code>board_history</code>. Every call reads live.</p>
+      <pre><code>claude mcp add bidwall -- npx -y bidwall-board</code></pre>
+      <p>Then ask: “How far can HYPE fall before Morpho’s USDC lenders lose?”</p>
+    </div>
+    <div>
+      <h3>Call it from code</h3>
+      <p>The same module this page runs, for Node or the browser. No key.</p>
+      <pre><code>import { snapshot } from "bidwall-board";
+const s = await snapshot("WHYPE");
+s.lossStartsPct; // 33</code></pre>
+    </div>
+    <div>
+      <h3>Take the files</h3>
+      <p>Rebuilt every day: <a href="board.json">board.json</a> (the board) and <a href="https://github.com/psyto/bidwall-board/blob/main/data/widths.json">widths.json</a> (every minute since 2026-12-19).</p>
+      <pre><code>curl -s https://psyto.github.io/bidwall-board/board.json</code></pre>
+    </div>
+  </div>
+  <details class="samp"><summary><span>What <code>snapshot("WHYPE")</code> returns right now</span></summary><pre id="sample">Loading</pre></details>
+  <p class="usel">Need it hosted, with history by the minute or alerts? <a href="https://x.com/psyto">Tell @psyto on X</a> what you would use it for.</p>
+</section>
+
 <h2>Selling all of it</h2>
 
 <section class="sell" id="sell" aria-label="How long selling all of it takes">
@@ -267,6 +304,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
 
 <h2>Per collateral</h2>
 <div class="tokens" id="tokens"></div>
+
 
 <h2>Everything behind the numbers</h2>
 <details id="d-refill"><summary>How fast the bids came back after they thinned</summary><div class="inner">
@@ -312,6 +350,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 13px; max-width: 80ch
 
 
 <script type="module">
+import { snapshot } from "./core.js";
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, text) => {
   const svg = ["svg", "path", "line", "circle", "text", "rect"].includes(tag);
@@ -462,56 +501,7 @@ for (const r of b.rows) {
   $("#charts").append(box);
 }
 
-// ---- Live: the price, HyperCore's book and Morpho's loans, read from this page every minute. ----
-const HL = "https://api.hyperliquid.xyz/info", MORPHO = "https://blue-api.morpho.org/graphql";
-const WHYPE_ADDR = "0x5555555555555555555555555555555555555555";
-const STABLE = new Set(["USDC", "USDH", "USDHL", "USDe", "USD₮0", "USDT0", "rUSDC", "beatUSD", "USH", "USR"]);
-const postJ = async (url, body) => { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`); return r.json(); };
-// The recorder's conservative reading, in floats: each precision gives a lower bound, the largest is kept.
-const stepOf = (px, sig) => sig ? 10 ** (Math.floor(Math.log10(px)) - sig + 1) : 0;
-async function bookWithin(coin, loss = 0.02) {
-  const full = await postJ(HL, { type: "l2Book", coin });
-  const mid = (+full.levels[0][0].px + +full.levels[1][0].px) / 2;
-  let best = 0;
-  for (const sig of [null, 4, 3, 2]) {
-    const bk = sig ? await postJ(HL, { type: "l2Book", coin, nSigFigs: sig }) : full;
-    const [bids, asks] = bk.levels;
-    const ub = (+bids[0].px + stepOf(+bids[0].px, sig) + +asks[0].px + stepOf(+asks[0].px, sig)) / 2;
-    const floor = (1 - loss) * Math.max(mid, ub);
-    let u = 0;
-    for (const l of bids) { const lo = +l.px - stepOf(+l.px, sig); if (lo >= floor) u += lo * +l.sz; }
-    best = Math.max(best, u);
-  }
-  return { mid, usd: best };
-}
-async function loans() {
-  const m = await postJ(MORPHO, { query: `{ markets(first: 1000, where: {chainId_in: [999]}) { items { marketId lltv collateralAsset { address } loanAsset { symbol } } } }` });
-  const mk = m.data.markets.items.filter((x) => x.collateralAsset?.address?.toLowerCase() === WHYPE_ADDR && STABLE.has(x.loanAsset?.symbol));
-  const lltv = Object.fromEntries(mk.map((x) => [x.marketId, x.lltv / 1e18]));
-  const out = [];
-  for (let skip = 0; skip <= 10000; skip += 500) {
-    const p = await postJ(MORPHO, { query: `{ marketPositions(first: 500, skip: ${skip}, where: { chainId_in: [999], marketUniqueKey_in: ${JSON.stringify(Object.keys(lltv))}, borrowShares_gte: 1 }) { pageInfo { countTotal } items { market { marketId } state { borrowAssetsUsd collateral } } } }` });
-    for (const x of p.data.marketPositions.items) if (x.state?.collateral > 0) out.push({ tokens: x.state.collateral / 1e18, debt: x.state.borrowAssetsUsd, lltv: lltv[x.market.marketId] });
-    if (skip + 500 >= p.data.marketPositions.pageInfo.countTotal) break;
-  }
-  // A loan is liquidated once the price falls to debt / (tokens × LLTV).
-  return out.map((x) => ({ ...x, liqPx: x.debt / (x.tokens * x.lltv) }));
-}
-let LO_ = null, LOat = 0, HIST = null;
-// HYPE's worst falls since it listed: one day (from the previous close) and one week (from the 7-day high).
-async function history() {
-  const c = await postJ(HL, { type: "candleSnapshot", req: { coin: "HYPE", interval: "1d", startTime: Date.UTC(2024, 10, 1), endTime: Date.now() } });
-  const d = c.map((x) => ({ t: x.t, h: +x.h, l: +x.l, c: +x.c }));
-  let w = { v: 0, t: 0 }, day = { v: 0, t: 0 };
-  for (let i = 1; i < d.length; i++) {
-    const hi = Math.max(...d.slice(Math.max(0, i - 7), i).map((x) => x.h));
-    if (1 - d[i].l / hi > w.v) w = { v: 1 - d[i].l / hi, t: d[i].t };
-    if (1 - d[i].l / d[i - 1].c > day.v) day = { v: 1 - d[i].l / d[i - 1].c, t: d[i].t };
-  }
-  const f = (x) => ({ v: +(x.v * 100).toFixed(1), at: new Date(x.t).toISOString().slice(0, 10) });
-  return { day: f(day), week: f(w) };
-}
-// One line from today's price down: green while the bids take every liquidation, orange once they do not, red once suppliers lose.
+// ---- Live: core.js (the same module the npm package and its MCP server use) reads Hyperliquid and Morpho every minute. ----
 function drawMeter(cliff, lossAt, h) {
   const MAX = 60, MX = (v) => `${(Math.min(v, MAX) / MAX) * 100}%`;
   const t = $("#mtrack"); t.replaceChildren();
@@ -526,68 +516,56 @@ function drawMeter(cliff, lossAt, h) {
   key("var(--band)", `Today to −${o}%`, "Liquidations sell at once: the bids take them.");
   if (l > o) key("#c26b12", `−${o}% to −${l}%`, "More WHYPE for sale than the bids take. The sale waits for them to come back.");
   if (l < MAX) key("#b42318", `Beyond −${l}%`, "USDC suppliers lose on what has not been sold by then.");
-  const marks = [[h.day.v, `Worst day so far: −${h.day.v}%, ${h.day.at}`], [h.week.v, `Worst week: −${h.week.v}%, ${h.week.at}`]].sort((a, b) => a[0] - b[0]);
+  const marks = [[h.day.fallPct, `Worst day so far: −${h.day.fallPct}%, ${h.day.date}`], [h.week.fallPct, `Worst week: −${h.week.fallPct}%, ${h.week.date}`]].sort((a, b) => a[0] - b[0]);
   marks.forEach(([x, lab], i) => {
     t.append(el("div", { class: "past", style: `left:${MX(x)}` }));
     t.append(el("div", { class: "pl", style: `left:${MX(x)};top:${i === 0 ? 0 : 14}px;transform:${i === 0 ? "translateX(calc(-100% - 6px))" : "translateX(6px)"}` }, lab));
   });
   const ax = $("#maxis"); ax.replaceChildren();
   for (let v = 0; v <= MAX; v += 10) ax.append(el("span", { style: `left:${MX(v)}${v === 0 ? ";transform:none" : v === MAX ? ";transform:translateX(-100%)" : ""}` }, v === 0 ? "today" : `−${v}%`));
-  $("#meter").setAttribute("aria-label", `HYPE falls from today. Bids take every liquidation until −${c}%; suppliers lose from −${l}%. Worst day so far −${h.day.v}%, worst week −${h.week.v}%.`);
+  $("#meter").setAttribute("aria-label", `HYPE falls from today. Bids take every liquidation until −${c}%; suppliers lose from −${l}%. Worst day so far −${h.day.fallPct}%, worst week −${h.week.fallPct}%.`);
 }
 async function tick() {
   try {
-    if (!LO_ || Date.now() - LOat > 5 * 60_000) { LO_ = await loans(); LOat = Date.now(); }
-    const book = await bookWithin("@107");
-    const px = book.mid;
-    const dex = W.width.latest?.dex2 ?? W.width.thinnest.dex2;
-    const blk = book.usd + dex;
-    const saleAt = (d) => LO_.filter((x) => x.liqPx >= px * (1 - d)).reduce((a, x) => a + x.tokens, 0) * px * (1 - d);
-    const already = saleAt(0);
-    let cliff = null;
-    for (let i = 1; i <= 60; i++) if (saleAt(i / 100) > blk) { cliff = i; break; }
-    const short = (d) => LO_.reduce((a, x) => a + Math.max(0, x.debt - x.tokens * px * (1 - d)), 0);
-    let lossAt = null;
-    for (let i = 1; i <= 90; i++) if (short(i / 100) > 1e5) { lossAt = i; break; }
-    if (!HIST) HIST = await history();
-    drawMeter(cliff, lossAt, HIST);
-    const usual = W.width.bookMedian;
-    const ratio = usual ? book.usd / usual : null;
-    const warn = (ratio !== null && ratio < 0.5) || (cliff !== null && cliff <= 10) || already > 1;
-    $("#status").className = "status" + (warn ? " warn" : "");
-    $("#status-t").textContent = warn
-      ? (already > 1 ? `${usd(already)} of WHYPE can be liquidated right now` : ratio !== null && ratio < 0.5 ? `Bids are thin: ${Math.round(ratio * 100)}% of usual` : `A ${cliff}% fall is enough to overwhelm the bids`)
-      : `Calm: bids at ${ratio === null ? "–" : Math.round(ratio * 100) + "%"} of usual, nearest cliff ${cliff === null ? "beyond a 60% fall" : `at a ${cliff}% fall`}`;
+    const s = await snapshot("WHYPE", { b });
+    const { cliffPct: cliff, lossStartsPct: lossAt, bids, price: px } = s;
+    const blk = bids.takeAtOnceUsd;
+    drawMeter(cliff, lossAt, s.worstFalls);
+    $("#status").className = "status" + (s.status === "warning" ? " warn" : "");
+    const ratio = bids.bookVsUsual;
+    $("#status-t").textContent = s.status === "warning"
+      ? (s.alreadyLiquidatableUsd > 10_000 ? `${usd(s.alreadyLiquidatableUsd)} of WHYPE can be liquidated right now` : ratio !== null && ratio < 0.5 ? `Bids are thin: ${Math.round(ratio * 100)}% of usual` : `A ${cliff}% fall is enough to overwhelm the bids`)
+      : `Calm: bids at ${ratio === null ? "–" : Math.round(ratio * 100) + "%"} of usual, nearest cliff ${cliff === null ? "beyond a 90% fall" : `at a ${cliff}% fall`}`;
     $("#headline").textContent = lossAt === null
       ? `USDC lent against WHYPE on Morpho stays covered even if HYPE falls 90%.`
-      : `If HYPE falls ${lossAt}% before the loans are sold off, USDC lenders start losing. Its worst day so far: −${HIST.day.v}%.`;
+      : `If HYPE falls ${lossAt}% before the loans are sold off, USDC lenders start losing. Its worst day so far: −${s.worstFalls.day.fallPct}%.`;
     $("#lede").textContent = cliff === null
-      ? `Up to a 60% fall, the bids take every liquidation at once.`
-      : `Lenders here: those supplying USDC to Morpho markets on HyperEVM that take WHYPE as collateral. From a ${cliff}% fall, liquidations put up more WHYPE (${usd(saleAt(cliff / 100))}) than the bids take at once (${usd(blk)}), so selling it takes hours. What matters is whether the price reaches −${lossAt ?? "–"}% before it is sold.`;
-    $("#asof").textContent = `HYPE $${px.toFixed(2)}. Read from Hyperliquid and Morpho at ${new Date().toLocaleTimeString("en-GB", { timeZone: "UTC" })} UTC; refreshes every minute while this page is open. ${LO_.length} loans against WHYPE.`;
+      ? `The bids take every liquidation at once.`
+      : `Lenders here: those supplying USDC to Morpho markets on HyperEVM that take WHYPE as collateral. From a ${cliff}% fall, liquidations put up more WHYPE (${usd(s.forSaleAtCliffUsd)}) than the bids take at once (${usd(blk)}), so selling it takes hours. What matters is whether the price reaches −${lossAt ?? "–"}% before it is sold.`;
+    $("#asof").textContent = `HYPE $${px.toFixed(2)}. Read from Hyperliquid and Morpho at ${new Date(s.at).toLocaleTimeString("en-GB", { timeZone: "UTC" })} UTC; refreshes every minute while this page is open. ${s.loans.count} loans against WHYPE.`;
     const lad = $("#ladder"); lad.replaceChildren();
     const head = el("div", { class: "lrow head", role: "row" }); head.append(el("span", {}, "HYPE falls"), el("span", {}, "WHYPE put up for sale by liquidations, in dollars at that price"), el("span", { class: "t" }, "Time to sell it"));
     lad.append(head);
-    const falls = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5];
-    const top = Math.max(blk * 1.2, ...falls.map(saleAt)) * 1.3;
+    const top = Math.max(blk * 1.2, ...s.rows.map((r) => r.forSaleUsd)) * 1.3;
     const BX = (v) => `${(v / top) * 100}%`;
-    const crashK = b.crashDay?.refills?.WHYPE, nowK = b.refill.refillsPerDay;
-    const fmtT = (sale, k) => sale <= blk ? "at once" : days(sale / (blk * k));
-    for (const d of falls) {
-      const sale = saleAt(d);
+    const fmtT = (d) => d === null ? "–" : d === 0 ? "at once" : days(d);
+    for (const r of s.rows) {
+      const sale = r.forSaleUsd;
       const row = el("div", { class: "lrow", role: "row" });
-      const f = el("div", { class: "fall" }); f.append(document.createTextNode(`${Math.round(d * 100)}%`), el("span", {}, `to $${(px * (1 - d)).toFixed(2)}`));
+      const f = el("div", { class: "fall" }); f.append(document.createTextNode(`${r.fallPct}%`), el("span", {}, `to $${r.price.toFixed(2)}`));
       const bar = el("div", { class: "lbar" });
       bar.append(el("div", { class: "in", style: `width:${BX(Math.min(sale, blk))}` }));
       if (sale > blk) bar.append(el("div", { class: "over", style: `left:${BX(blk)};width:${BX(sale - blk)}` }));
       bar.append(el("div", { class: "blk1", style: `left:${BX(blk)}` }));
       bar.append(el("span", { class: "amt", style: `left:calc(${BX(Math.max(sale, blk))} + 8px)` }, sale < 1 ? "none" : usd(sale)));
       const t = el("div", { class: "t" });
-      t.innerHTML = sale < 1 ? "nothing to sell" : `<b>${fmtT(sale, nowK)}</b> at today's pace${crashK ? `, <b>${fmtT(sale, crashK)}</b> on a crash day` : ""}`;
+      t.innerHTML = sale < 1 ? "nothing to sell" : `<b>${fmtT(r.daysToSellTodayPace)}</b> at today's pace${r.daysToSellCrashPace !== null ? `, <b>${fmtT(r.daysToSellCrashPace)}</b> on a crash day` : ""}`;
       row.append(f, bar, t);
       lad.append(row);
     }
     $("#lkey").innerHTML = `<span class="sw" style="background:var(--band)"></span>sells at once, within 2% &nbsp; <span class="sw" style="background:#c26b12"></span>more than the bids take: waits for them to come back &nbsp; <span class="key lltv"></span> ${usd(blk)}, what the bids take at a time. Dollars at the fallen price, so a bigger fall can show fewer dollars for more WHYPE. A loan is liquidated at the price where its debt reaches its market's LLTV, and all its collateral is counted. The bids are today's; in a real fall they are usually thinner.`;
+    const { rows, ...short } = s;
+    $("#sample").textContent = JSON.stringify({ ...short, rows: rows.slice(4, 6) }, (k, v) => typeof v === "number" ? +v.toPrecision(6) : v, 2);
     $("#live").hidden = false; $("#live-err").hidden = true;
   } catch (e) {
     $("#live-err").hidden = false;

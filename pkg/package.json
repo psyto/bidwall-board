@@ -1,0 +1,15 @@
+{
+  "name": "bidwall-board",
+  "version": "0.1.0",
+  "description": "How far HyperEVM collateral (WHYPE, UBTC, UETH) can fall before Morpho's USDC lenders lose: live from Hyperliquid's and Morpho's public APIs, as a JS module and an MCP server for AI agents.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": { ".": "./src/core.js" },
+  "bin": { "bidwall-board-mcp": "./bin/mcp.js" },
+  "files": ["src", "bin", "README.md"],
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "git+https://github.com/psyto/bidwall-board.git", "directory": "pkg" },
+  "homepage": "https://psyto.github.io/bidwall-board/",
+  "keywords": ["mcp", "hyperliquid", "hyperevm", "morpho", "liquidation", "defi", "risk"],
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3", "zod": "^4.6.7" }
+}
