@@ -20,8 +20,14 @@ book thinned to under half its usual depth eight times (UBTC and UETH in the sam
 UTC, WHYPE and UBTC at 16:09: likely one market maker quoting several books). Every time it came
 back, the slowest in 102 minutes (UETH), WHYPE's within 10. At that pace the exit supports more
 than 77%; at once a day, less. The caveat that matters: the price did not move while the depth
-fell, so these were bids pulled and put back, not bids eaten by a sale. Refill after a
-liquidation sale is still unmeasured, and one day is one day.
+fell, so these were bids pulled and put back, not bids eaten by a sale.
+
+After sales the bids came back faster. Hyperliquid's public fill archive gives every taker sale;
+put between the minute readings, 20 sales took a tenth or more of the bids within 2% in a minute
+(the largest 38%, $313K of UETH; for HYPE 21%, $418K), and after every one the bids were back to
+90% within 3 minutes, most by the next reading. So the table keeps the slower, pulled-bid rate.
+What is not measured: a sale many times the book, as liquidating a whole Morpho cap would be. One
+day is one day.
 
 ## How
 
@@ -40,6 +46,11 @@ liquidation sale is still unmeasured, and one day is one day.
   its median of the previous six hours and ends when it is back at 90% of it. The slowest
   episode over all books sets the rate for all of them, capped at 24 a day:
   1,440 ÷ its minutes. Minute readings, so anything faster than a minute shows as a minute.
+- **Sales** (`build/fills.ts`, `build/sales.ts`): taker fills with side "A" on HYPE, UBTC and
+  UETH spot from `s3://hl-mainnet-node-data/node_fills_by_block/hourly/` (requester pays, about
+  1.2 GB a day for all coins, streamed and summed per minute reading into `data/sold.json`). A
+  sale counts at a tenth of the bids within 2% before it; back means 90% of the lower of the
+  bids before it and their 6-hour median.
 
 Not shown, and why: Morpho's LLTV is a liquidation threshold with its own incentive, this is a
 borrow limit (same direction, not one-for-one). Book widths are snapshots and DEX widths are
@@ -52,6 +63,7 @@ started.
 git clone --recurse-submodules https://github.com/psyto/bidwall-board && cd bidwall-board
 npm test                          # Node 24
 BIDWALL_BUCKET=... npm run sync   # the recorder's new rows (private bucket) into .rows/
+node build/fills.ts               # taker sales from Hyperliquid's archive into data/sold.json (needs lz4)
 npm run build                     # site/board.json and data/widths.json (adds to what is there)
 npm run serve                     # http://localhost:8787
 ```
