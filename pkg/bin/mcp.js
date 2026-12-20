@@ -23,7 +23,7 @@ server.registerTool(
   },
   async ({ token }) => {
     const s = await snapshot(token);
-    const summary = `${token} at $${s.price.toFixed(2)}: the bids take ${usd(s.bids.takeAtOnceUsd)} at once (HyperCore book ${usd(s.bids.hypercoreBookUsd)} + HyperEVM DEXes ${usd(s.bids.hyperevmDexUsd)}). Liquidations outgrow that from a ${pct(s.cliffPct)} fall; lenders start losing from a ${pct(s.lossStartsPct)} fall if it is not sold by then. Worst day so far −${s.worstFalls.day.fallPct}% (${s.worstFalls.day.date}), worst week −${s.worstFalls.week.fallPct}% (${s.worstFalls.week.date}). Status: ${s.status}.`;
+    const summary = `${token} at $${s.price.toFixed(2)}: the bids take ${usd(s.bids.takeAtOnceUsd)} at once (HyperCore book ${usd(s.bids.hypercoreBookUsd)} + HyperEVM DEXes ${usd(s.bids.hyperevmDexUsd)}). Liquidations outgrow that from a ${pct(s.cliffPct)} fall; lenders start losing from a ${pct(s.lossStartsPct)} fall if it is not sold by then. Worst day so far −${s.worstFalls.day.fallPct}% (${s.worstFalls.day.date}), worst week −${s.worstFalls.week.fallPct}% (${s.worstFalls.week.date}). Status: ${s.status}. Read ${s.at} (UTC) from Hyperliquid's and Morpho's public APIs; HyperEVM DEX depth is from the board's daily build. The bids are today's and usually thinner in a real fall. Not advice. Board: https://psyto.github.io/bidwall-board/`;
     const { rows, ...rest } = s;
     return { content: [{ type: "text", text: summary }, { type: "text", text: JSON.stringify(rest, null, 2) }] };
   }
@@ -39,7 +39,7 @@ server.registerTool(
   },
   async ({ token, falls }) => {
     const s = await snapshot(token, falls ? { falls: falls.map((f) => f / 100) } : {});
-    return json({ token, at: s.at, price: s.price, takeAtOnceUsd: s.bids.takeAtOnceUsd, cliffPct: s.cliffPct, lossStartsPct: s.lossStartsPct, refillsPerDay: s.refillsPerDay, rows: s.rows });
+    return json({ token, at: s.at, price: s.price, takeAtOnceUsd: s.bids.takeAtOnceUsd, cliffPct: s.cliffPct, lossStartsPct: s.lossStartsPct, refillsPerDay: s.refillsPerDay, rows: s.rows, units: s.units, freshness: s.freshness, caveats: s.caveats, sources: s.sources });
   }
 );
 

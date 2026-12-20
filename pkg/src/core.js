@@ -141,6 +141,15 @@ export async function snapshot(token = "WHYPE", { b = null, fetchImpl = fetch, f
     ...lad,
     worstFalls: worst,
     status: warn ? "warning" : "calm",
-    sources: { hyperliquid: HL, morpho: MORPHO, board: BOARD, boardBuiltAt: b.builtAt },
+    units: { "*Usd": "US dollars", "*Pct": "percent fall in the collateral's price from now", price: "US dollars per token", "daysTo*": "days", at: "UTC" },
+    freshness: { price: "live", hypercoreBook: "live", loans: "live", hyperevmDex: `daily, last read ${row?.width?.latest?.at ?? "unknown"}`, refillsPerDay: `daily, board built ${b.builtAt}` },
+    caveats: [
+      "A reading of public data, not advice.",
+      "The bids are today's; in a real fall they are usually thinner, so the cliff and loss lines are optimistic.",
+      "A loan is counted as liquidated in full at the price where its debt reaches its market's LLTV.",
+      "lossStartsPct counts as if nothing had been sold by then: the worst case for that fall.",
+      "The crash pace comes from perp books on 2025-10-10; spot books were not measured.",
+    ],
+    sources: { hyperliquid: HL, morpho: MORPHO, board: BOARD, boardBuiltAt: b.builtAt, page: "https://psyto.github.io/bidwall-board/" },
   };
 }
