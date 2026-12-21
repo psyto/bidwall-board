@@ -2,7 +2,8 @@
 //   node build/run.ts ROWS_DIR
 // ROWS_DIR: the recorder's rows (any depth of folders of *.json), e.g. from `npm run sync`.
 // Minutes already in data/widths.json are kept, so ROWS_DIR need only hold the new days.
-// Fetches Morpho's public API and Hyperliquid's public candles.
+// Reads Morpho's markets on HyperEVM from the chain (core.js, with site/morpho.json from build/morpho.ts)
+// and Hyperliquid's public candles. Morpho's API is not used: its terms bar extracting its database.
 
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ import { widthsFromRow, TOKENS, type Minute } from "./widths.ts";
 import { buildRow, toBars, CRASH_DAY, type MorphoMarket, type Candle } from "./board.ts";
 import { episodes, refillsPerDay, DEFAULT_OPTS } from "./refill.ts";
 import { saleEvents, SALE_OPTS, type Sold } from "./sales.ts";
+import { morphoMarkets, TOKENS as CORE_TOKENS } from "../pkg/src/core.js";
 
 const UA = { "user-agent": "bidwall-board" };
 
@@ -27,11 +29,21 @@ async function post(url: string, body: unknown): Promise<any> {
   return r.json();
 }
 
+/** Covered Morpho markets in the shape board.ts takes; collateral valued at Hyperliquid's perp mid. */
 async function morpho(): Promise<MorphoMarket[]> {
-  const q = "{ markets(first: 1000, where: {chainId_in: [999]}) { items { marketId lltv collateralAsset { symbol address } loanAsset { symbol address } state { borrowAssetsUsd collateralAssetsUsd } } } }";
-  const d = await post("https://blue-api.morpho.org/graphql", { query: q });
-  if (d.errors) throw new Error(JSON.stringify(d.errors));
-  return d.data.markets.items;
+  const ix = JSON.parse(readFileSync("site/morpho.json", "utf8"));
+  const mids = await post("https://api.hyperliquid.xyz/info", { type: "allMids" });
+  const ms = await morphoMarkets(fetch, ix);
+  return ms.map((m: any) => {
+    const t = (CORE_TOKENS as any)[m.collateral];
+    return {
+      marketId: m.marketId,
+      lltv: BigInt(Math.round(m.lltv * 1e6)) * 10n ** 12n + "",
+      collateralAsset: { symbol: m.collateral, address: t.addr },
+      loanAsset: { symbol: m.loan, address: "" },
+      state: { collateralAssetsUsd: m.collateralTokens * Number(mids[t.perp]), borrowAssetsUsd: m.borrowedUsd },
+    };
+  });
 }
 
 async function candles(coin: string, interval: "5m" | "1d", days: number): Promise<Candle[]> {

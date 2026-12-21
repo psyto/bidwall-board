@@ -1,7 +1,7 @@
 {
   "name": "bidwall-board",
   "version": "0.1.0",
-  "description": "How far HyperEVM collateral (WHYPE, UBTC, UETH) can fall before Morpho's USDC lenders lose: live from Hyperliquid's and Morpho's public APIs, as a JS module and an MCP server for AI agents.",
+  "description": "How far HyperEVM collateral (WHYPE, UBTC, UETH) can fall before Morpho's USDC lenders lose: live from Hyperliquid's public API and from Morpho's contract on HyperEVM, as a JS module and an MCP server for AI agents.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": { ".": "./src/core.js" },

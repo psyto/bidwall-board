@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // bidwall-board MCP server (stdio): lets an AI agent ask how far HyperEVM collateral can fall before
-// Morpho's USDC lenders lose. Every answer is read live from public APIs when the tool is called.
+// Morpho's USDC lenders lose. Every answer is read live when the tool is called: Hyperliquid's public API and Morpho's contract on HyperEVM.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -112,7 +112,7 @@ server.registerTool(
       }),
       measured: { exit: "bids within 2% of mid: HyperCore spot book (every minute) + HyperEVM DEXes via KyberSwap quotes at fixed sizes", loans: "every Morpho loan on HyperEVM borrowing a dollar asset against the collateral" },
       units: { "*Usd": "US dollars", lltv: "fraction", builtAt: "UTC" },
-      sources: { board: BOARD, morpho: MORPHO, page: BOARD_PAGE },
+      sources: { board: BOARD, morpho: `Morpho on HyperEVM, ${MORPHO}, read on chain`, page: BOARD_PAGE },
     });
   }
 );

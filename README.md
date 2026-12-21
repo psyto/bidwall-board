@@ -86,6 +86,6 @@ board can be rebuilt from it without the bucket.
   - the engine is TypeScript and Node will not strip types inside `node_modules`, so it is a
     submodule rather than an npm dependency: [sellable#2](https://github.com/psyto/sellable/issues/2)
 
-Data: Hyperliquid's public info API, KyberSwap's public aggregator API, Morpho's public API.
+Data: Hyperliquid's public info API, KyberSwap's public aggregator API, and Morpho's contract on HyperEVM read through a public RPC (Morpho's API is not used: its terms bar extracting its database).
 
 Not advice. Apache-2.0.

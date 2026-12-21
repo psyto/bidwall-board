@@ -1,6 +1,6 @@
 name: rebuild
-# Every day: copy the recorder's new rows (read-only role through OIDC, no stored keys),
-# rebuild site/board.json and data/widths.json, read the new hours of Hyperliquid's fill archive
+# Every day: copy the recorder's new rows (read-only role through OIDC, no stored keys), extend
+# site/morpho.json from HyperEVM's logs, rebuild site/board.json and data/widths.json, read the new hours of Hyperliquid's fill archive
 # into data/sold.json (requester pays: about 0.65 GB a day, ~$0.06 of transfer), rebuild with the
 # sales, commit, then deploy the page.
 on:
@@ -28,6 +28,7 @@ jobs:
           aws-region: ap-northeast-1
       - run: npm run sync
         env: { BIDWALL_BUCKET: "${{ vars.BIDWALL_BUCKET }}" }
+      - run: node build/morpho.ts # Morpho's markets and accounts on HyperEVM, from the logs since the last build
       - run: npm run build
       - run: command -v lz4 || (sudo apt-get update -qq && sudo apt-get install -y -qq lz4)
       - run: node build/fills.ts
@@ -38,7 +39,7 @@ jobs:
           if git diff --quiet -- site data; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/board.json site/og.png data/widths.json data/sold.json
+          git add site/board.json site/morpho.json site/og.png data/widths.json data/sold.json
           git commit -q -m "Daily rebuild: $(node -e 'const b=require("./site/board.json");console.log(b.minutes+" minutes to "+b.to.slice(0,16)+" UTC")')"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
